@@ -1,0 +1,10 @@
+# 个人数据，不进仓库
+.workbuddy/
+tracker/village.json
+部落冲突_我的村庄进度.html
+
+# 临时文件
+_tmp.bin
+*.png
+__pycache__/
+*.pyc
