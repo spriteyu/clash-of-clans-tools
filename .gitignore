@@ -2,9 +2,21 @@
 .workbuddy/
 tracker/village.json
 部落冲突_我的村庄进度.html
+coc_data/icons_store.json
+
+# 大体积中间产物（可由脚本重新生成）
+coc_data/assets_all.json
+coc_data/assets_min.json
+coc_data/pages_all.json
+coc_data/raw_main.json
+coc_data/page_data.json
+coc_data/final_all.json
 
 # 临时文件
 _tmp.bin
+_t.bin
+_i.bin
+_w.bin
 *.png
 __pycache__/
 *.pyc

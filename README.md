@@ -1,46 +1,73 @@
 # 部落冲突（Clash of Clans）数据工具
 
-两个东西：
+三个东西：
 
-1. **村庄进度追踪器** — `demo.html`，单文件、离线可用。读取你从游戏内「设置 → 更多设置 → 数据导出」复制的 JSON，算出各建筑的剩余升级、资源缺口、以及按工人/实验室/英雄三条线的完工时间。
-2. **TH8–TH11 升级数据流水线** — `coc_data/`，从 Fandom Wiki 抓 wikitext 自己解析，产出逐等级的费用/时长数据（`items.json` / `final.json`），可再生成 Excel 和网页版数据表。
+1. **TH8–TH19 全量数据页** — `部落冲突_TH8-TH19_全数据.html`，单文件、离线可用。173 个可升级项目、2601 条等级数据、710 张游戏原图全部内联。按大本营筛选、按分类/资源/名称过滤，点任意一行展开逐级明细和各级外观图。
+2. **村庄进度追踪器** — `demo.html`，单文件、离线可用。读取你从游戏内「设置 → 更多设置 → 数据导出」复制的 JSON，算出各建筑的剩余升级、资源缺口、以及按工人/实验室/英雄三条线的完工时间。
+3. **数据流水线** — `coc_data/`，把上面两个页面生成出来。
 
 ## 为什么需要它
 
 官方 API 只给兵种、法术、英雄等级，**建筑等级永远拿不到**。2025-06 起游戏内支持导出村庄 JSON，才有了完整数据的可能。这份代码就是基于那个导出口径做的。
 
+## 数据从哪来
+
+| 内容 | 来源 |
+|---|---|
+| 费用、用时、所需大本营 | [ClashKing](https://assets.clashk.ing/static_data) 解析的客户端静态数据（`buildings/troops/heroes/pets/spells/traps/equipment.json`），每个等级的 `build_cost` / `build_time` / `required_townhall` 都是原始值 |
+| 城墙数量 | Clash of Clans 社区 Wiki 的 `NumberAvailable` 模板 |
+| 各等级外观图、图标、资源图标 | ClashKing 资源库 `assets.clashk.ing` |
+| 游戏 Logo | 官方社区 Wiki |
+
+静态数据是干数据，缺中文名、缺图；Wiki 有中文和排版但没有结构化字段。所以两边各取一半：**数值用客户端静态数据，名称和图片用 Wiki/CDN**。
+
 ## 目录
 
 ```
 coc_data/
-  fetch.py        抓取 Wiki 页面（MediaWiki API）→ raw_main.json
-  core.py         表格解析核心（rowspan 展开、列偏移检测）
-  build.py        条目清单 + 选列 → items.json
-  final.py        生成 final.json（逐等级明细、城墙、各 TH 墙数）
-  generate.py     → xlsx
-  gen_html.py     → 网页版数据表
-  xlsxw.py        手写的最小 xlsx writer（不依赖 openpyxl）
+  fetch_cats.py      拉取 Wiki 分类成员 → cats.json
+  fetch_pages.py     批量抓 Wiki 页面 wikitext → pages_all.json
+  fetch_assets.py    按 manifest 下载全部等级图片 → assets_all.json
+  compress_assets.py 图片缩到 96px / webp q72 → assets_min.json
+  build_official.py  ★ 用官方静态数据构建条目 → final_all.json
+  fetch_icons_official.py  按官方条目名补齐图标
+  build_final.py     汇总 + logo → page_data.json
+  gen_page.py        ★ 生成 TH8–TH19 全数据页
+  # 以下为早期 Wiki 解析路线（TH8–TH11 表格用）
+  core.py / build.py / final.py / generate.py / gen_html.py / xlsxw.py
+  fetch.py           抓取抓 Wiki 页面 → raw_main.json
 tracker/
-  gen_ninja.py    生成追踪器页面
-  make_demo.py    把真实导出洗成示例档案（压等级、清 tag）
-  fetch_icons.py  图标抓取（ClashKing CDN，base64 内联）
+  gen_ninja.py       生成追踪器页面
+  make_demo.py       把真实导出洗成示例档案（压等级、清 tag）
+  fetch_icons.py     图标抓取（base64 内联）
   village_demo.json  示例村庄（#DEMO0000，刚升 8 本）
 ```
 
 ## 用法
 
 ```bash
-# 1. 生成自己的追踪器页面（需要先把自己的导出存成 tracker/village.json）
+# 1. 重新生成全量数据页（需要能访问外网，脚本内走 127.0.0.1:7897 代理）
+python coc_data/build_official.py
+python coc_data/fetch_icons_official.py   # 首次慢，之后走 icons_store.json 缓存
+python coc_data/build_final.py
+python coc_data/gen_page.py               # → 部落冲突_TH8-TH19_全数据.html
+
+# 2. 生成自己的追踪器页面（先把导出存成 tracker/village.json）
 python tracker/gen_ninja.py tracker/village.json 我的村庄.html
 
-# 2. 重新生成数据表（脚本用相对路径，必须在 coc_data 目录下跑）
-cd coc_data
-python generate.py    # → xlsx
-python gen_html.py    # → html
+# 3. 早期 Wiki 路线（TH8–TH11 表格）
+cd coc_data && python generate.py && python gen_html.py
 ```
 
-## 数据来源与免责
+`build_official.py` 只依赖 `sd_*.json`（已随仓库提交）和 `assets_min.json`（体积大，已 gitignore，需要先跑 `fetch_assets.py` + `compress_assets.py` 重建）。
 
-- 数值来自 [Clash of Clans Wiki](https://clashofclans.fandom.com)（Fandom），交叉校验过 Clash.Ninja。
-- 图标来自 ClashKing 公共 CDN（`assets.clashk.ing`）与 Fandom 静态资源，版权归 Supercell 所有。
-- 本项目与 Supercell 无关联，仅供个人学习与数据整理使用。
+## 数据口径
+
+- 每行代表「升到该等级」的一次升级，费用和用时取该等级的值。
+- 小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录逐级累加。
+- 英雄装备消耗矿石（闪耀/流光/星辉），不占工人也不占实验室，无等待时间。
+- 小队兵种（Squad Barracks，最新版本新增系统）暂未收录，其等级 1 的数值与解锁大本营不匹配，待官方稳定后再补。
+
+## 免责
+
+本项目与 Supercell 无关联。游戏图片版权归 Supercell 所有，仅供个人学习与数据整理使用，请勿商用。

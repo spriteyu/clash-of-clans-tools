@@ -131,7 +131,8 @@ def cand_tables(page):
         if len(h)>ml: h=h[:ml]; hr=hr[:ml]
         if len(h)<ml: continue
         jl=' '.join(h).lower()
-        if not('town hall' in jl or 'th level' in jl or 'laboratory' in jl or 'hero hall' in jl): continue
+        if not('town hall' in jl or 'th level' in jl or 'laboratory' in jl or 'hero hall' in jl
+               or 'pet house' in jl or 'workshop' in jl or 'blacksmith' in jl): continue
         if not all(re.match(r'^\d+$', r[0].strip() or 'x') for r in g): continue
         out.append((h,hr,g))
     return out
