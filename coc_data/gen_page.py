@@ -121,6 +121,17 @@ tr.done td:first-child b{color:#7f8da3}
 .prog-tip{font-size:12px;color:#5f6b7f;margin:10px 2px 0;line-height:1.8}
 .prog-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:#1b2432;margin-top:8px;border:1px solid #24304a}
 .prog-bar i{display:block;height:100%}
+/* 粘贴导入弹窗 */
+.paste-mask{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.paste-box{width:min(740px,100%);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.paste-box h3{font-size:14px;color:var(--gold2);margin-bottom:6px}
+.paste-box p{font-size:12px;color:var(--dim);line-height:1.7;margin-bottom:8px}
+.paste-box code{background:#0f151e;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.paste-box textarea{width:100%;height:230px;background:#0f151e;border:1px solid var(--line);color:var(--txt);border-radius:8px;
+padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical;outline:none;white-space:pre;overflow:auto}
+.paste-box textarea:focus{border-color:var(--gold)}
+.paste-box .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;align-items:center}
+.paste-box .perr{flex:1;color:#ff8f8f;font-size:12px;line-height:1.5}
 """
 
 HTML = r"""<!DOCTYPE html>
@@ -147,8 +158,9 @@ HTML = r"""<!DOCTYPE html>
     <button class="chip sm" data-m="prog">我的进度</button>
     <span style="flex:1"></span>
     <button class="chip sm" id="btnImport" title="读取游戏内导出的村庄 JSON，或官方 API 生成的 official_xxx.json（也可以把文件直接拖进页面）">导入 JSON（村庄 / 官方 API）</button>
+    <button class="chip sm" id="btnPaste" title="把游戏里复制的整段导出文本直接粘贴进来，不用先存成文件">粘贴导入</button>
     <button class="chip sm" id="btnExport" title="把当前填写的进度存成 JSON，换电脑或备份用">导出进度</button>
-    <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+    <input type="file" id="fileIn" style="display:none">
   </div>
   <div class="row" id="thRow"><span class="lab">大本营</span></div>
   <div class="row" id="bldRow"><span class="lab">工人</span></div>
@@ -162,12 +174,24 @@ HTML = r"""<!DOCTYPE html>
   <div id="impNote" class="imp-note hide"></div>
   <div class="sum" id="sum"></div>
   <div id="body"></div>
+  <div class="paste-mask hide" id="pasteMask">
+    <div class="paste-box">
+      <h3>粘贴导入数据</h3>
+      <p>把游戏里「设置 → 更多设置 → 导出数据」复制出来的整段文本粘贴到下面（Ctrl+V）。<code>{</code> 开头、<code>}</code> 结尾即可，前后多点空格/引号也没关系；也可以粘 <code>official_xxx.json</code> 或「导出进度」文件的内容。</p>
+      <textarea id="pasteArea" spellcheck="false" placeholder='{"tag":"#XXXXXXXX","timestamp":...,"buildings":[{"data":1000001,"lvl":9}, ...]}'></textarea>
+      <div class="acts">
+        <span class="perr" id="pasteErr"></span>
+        <button class="chip sm" id="pasteCancel">取消</button>
+        <button class="chip sm" id="pasteOk" style="border-color:var(--gold);color:var(--gold2);font-weight:700">导入</button>
+      </div>
+    </div>
+  </div>
   <footer>
     <b>数值来源</b>：ClashKing 官方解析的客户端静态数据（assets.clashk.ing/static_data），包含每个等级的费用、用时、所需大本营，以及生命值 / 秒伤 / 伤害 / 持续时间 / 范围 / 治疗量等战斗属性；城墙数量取自 Clash of Clans 社区 Wiki 的 NumberAvailable 模板（与游戏内一致）。抓取时间 2026-12-01。<br>
     <b>图片</b>：建筑与陷阱的每一级外观、兵种/英雄/宠物/法术/装备图标、资源图标，均取自 ClashKing 公共资源库；游戏 Logo 取自官方社区 Wiki。<br>
     <b>计算口径</b>：每行代表「升到该等级」的一次升级；小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录累加。<br>
     <b>我的进度</b>：填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；建筑工人、实验室、英雄大厅三条线并行，取最慢的一条作为完工估算；城墙与英雄装备升级瞬时完成、不占工人。假设同种建筑当前等级一致。<br>
-    <b>导入</b>：点「导入 JSON」或把文件拖进页面，支持两种文件——① 游戏内导出的村庄数据：自动识别大本营、工人数与各项目当前等级（正在升级的按完成后 +1 级计；同种建筑等级不一致时按最低等级估算，并在顶部列出差异）；② 官方 API 文件（仓库里 <code>tracker/fetch_official.py</code> 用玩家标签生成）：更新大本营、英雄、兵种/宠物/攻城器械、法术、英雄装备的等级；官方 API 不含建筑、陷阱、城墙等级和工人数，这部分保留原填写内容。「导出进度」会把当前填写内容存成 JSON。<br>
+    <b>导入</b>：点「导入 JSON」选文件、把文件拖进页面，或点「粘贴导入」把游戏里复制出来的整段文本直接粘进去（支持 .json / .txt / 无后缀文件，自动去掉 BOM 和 JSON 前后的杂字符）。支持两种内容——① 游戏内导出的村庄数据：自动识别大本营、工人数与各项目当前等级（正在升级的按完成后 +1 级计；同种建筑等级不一致时按最低等级估算，并在顶部列出差异）；② 官方 API 玩家档案（仓库里 <code>tracker/fetch_official.py</code> 生成）：更新大本营、英雄、兵种/宠物/攻城器械、法术、英雄装备的等级；官方 API 不含建筑、陷阱、城墙等级和工人数，这部分保留原填写内容。「导出进度」会把当前填写内容存成 JSON。<br>
     <b>属性</b>：射程原始值 100 = 1 格；攻击间隔 = 攻击速度 / 1000 秒；速度值为游戏内原始值（越大越快）。<br>
     <b>注意</b>：游戏内版本更新频繁，若与游戏实际不符，以游戏内为准。本页仅供规划参考，与 Supercell 无关。
   </footer>
@@ -595,14 +619,28 @@ function note(msg, warn){
   el.innerHTML = msg;
   el.className = 'imp-note' + (warn ? ' warn' : '');
 }
+/* 容错解析：去掉 BOM/首尾空白，前面或后面夹了别的文字时截取最外层 { ... } 再试 */
+function parseImportText(text){
+  let t = String(text == null ? '' : text).replace(/^\uFEFF/, '').trim();
+  if (!t) throw new Error('内容是空的');
+  try { return JSON.parse(t); } catch(e0){
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a >= 0 && b > a){
+      try { return JSON.parse(t.slice(a, b + 1)); } catch(e1){}
+    }
+    throw e0;
+  }
+}
 function readFile(f){
   if (!f) return;
   const r = new FileReader();
   r.onload = ()=>{
-    try { applyImport(JSON.parse(r.result)); }
-    catch(e){ note('读取失败：这个文件不是合法的 JSON（' + e.message + '）', true); }
+    try { applyImport(parseImportText(r.result)); }
+    catch(e){
+      note('读取失败：这个文件不是合法的 JSON（' + e.message + '）。<br>如果文件是游戏里复制出来的文本，可以点「粘贴导入」把整段内容直接粘进来。', true);
+    }
   };
-  r.onerror = ()=> note('读取文件失败，换个文件再试。', true);
+  r.onerror = ()=> note('读取文件失败，换个文件再试；或者点「粘贴导入」直接粘贴文本。', true);
   r.readAsText(f, 'utf-8');
 }
 function refreshAll(){
@@ -622,7 +660,10 @@ function applyImport(o){
     : (o && o.townHallLevel != null && Array.isArray(o.troops) ? o : null);
   if (off){ applyOfficial(off); return; }
   if (!o || !Array.isArray(o.buildings)){
-    note('这不是游戏导出的村庄 JSON（缺少 buildings 字段）。<br>游戏内：<b>设置 → 更多设置 → 导出数据</b>，把生成的文件拖进本页面即可。', true);
+    let got = '';
+    if (o && typeof o === 'object') got = '当前字段：' + Object.keys(o).slice(0, 14).join('、');
+    else got = '当前内容类型：' + typeof o;
+    note('这不是游戏导出的村庄 JSON（缺少 buildings 字段）。<br>游戏内：<b>设置 → 更多设置 → 导出数据</b>，把复制出来的整段内容用「粘贴导入」粘进来，或存成文件后拖进本页面。<br><span class="dim">' + got + '</span>', true);
     return;
   }
   const thRec = o.buildings.find(b => b.data === 1000001);
@@ -717,8 +758,9 @@ function exportProg(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
 }
 function bindImport(){
-  document.getElementById('btnImport').onclick = ()=> document.getElementById('fileIn').click();
-  document.getElementById('fileIn').onchange = e=>{ const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; };
+  const fileIn = document.getElementById('fileIn');
+  document.getElementById('btnImport').onclick = ()=> fileIn.click();
+  fileIn.onchange = e=>{ const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; };
   document.getElementById('btnExport').onclick = exportProg;
   document.addEventListener('dragover', e=> e.preventDefault());
   document.addEventListener('drop', e=>{
@@ -726,6 +768,28 @@ function bindImport(){
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (f) readFile(f);
   });
+  /* 粘贴导入：不用存文件，直接把游戏复制出来的文本贴进来 */
+  const mask = document.getElementById('pasteMask'), ta = document.getElementById('pasteArea'), perr = document.getElementById('pasteErr');
+  const closePaste = ()=>{ mask.classList.add('hide'); };
+  const openPaste = ()=>{
+    perr.textContent = '';
+    ta.value = '';
+    mask.classList.remove('hide');
+    setTimeout(()=>{ try { ta.focus(); } catch(e){} }, 30);
+  };
+  document.getElementById('btnPaste').onclick = openPaste;
+  document.getElementById('pasteCancel').onclick = closePaste;
+  mask.onclick = e=>{ if (e.target === mask) closePaste(); };
+  document.addEventListener('keydown', e=>{ if (e.key === 'Escape' && !mask.classList.contains('hide')) closePaste(); });
+  document.getElementById('pasteOk').onclick = ()=>{
+    const txt = ta.value;
+    if (!txt || !txt.trim()){ perr.textContent = '还没粘贴内容，先把导出的文本粘进来。'; return; }
+    let o;
+    try { o = parseImportText(txt); }
+    catch(e){ perr.textContent = '不是合法 JSON：' + e.message + '（检查是否复制完整，开头应为 { 结尾为 }）'; return; }
+    closePaste();
+    applyImport(o);
+  };
 }
 
 /* ---------- 入口 ---------- */

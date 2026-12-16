@@ -80,6 +80,8 @@ cd coc_data && python generate.py && python gen_html.py
 
 `build_official.py` 只依赖 `sd_*.json`（已随仓库提交）和 `assets_min.json`（体积大，已 gitignore，需要先跑 `fetch_assets.py` + `compress_assets.py` 重建）。
 
+数据页「我的进度」的导入有三种方式：选文件（不限后缀）、把文件拖进页面、点「粘贴导入」直接粘文本（自动去 BOM、截取最外层 `{...}`）。如果选文件没反应，用「粘贴导入」即可。
+
 ## 数据口径
 
 - 每行代表「升到该等级」的一次升级，费用和用时取该等级的值。
