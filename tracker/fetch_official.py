@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """用 Supercell 官方 API 拉取玩家数据 → official_<标签>.json
 
-生成的文件可以直接拖进「部落冲突_TH8-TH19_全数据.html」的「我的进度」里导入。
+生成的文件可以直接拖进「部落冲突_TH9-TH19_全数据.html」的「我的进度」里导入。
 
 准备（一次性）：
   1. 打开 https://developer.clashofclans.com 注册并登录

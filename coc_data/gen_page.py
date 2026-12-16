@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成 TH8-TH19 全量数据浏览页（单文件、含全部图标 + 我的进度 + 逐级属性）"""
+"""生成 TH9-TH19 全量数据浏览页（单文件、含全部图标 + 我的进度 + 逐级属性）"""
 import json
 
 D = json.load(open('coc_data/page_data.json', encoding='utf-8'))
@@ -139,15 +139,15 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>部落冲突 TH8–TH19 全量升级数据</title>
+<title>部落冲突 TH9–TH19 全量升级数据</title>
 <style>__CSS__</style>
 </head>
 <body>
 <div class="hero"><div class="wrap hero-in">
   <img src="__LOGO__" alt="Clash of Clans">
   <div>
-    <h1>部落冲突 <b>TH8 → TH19</b> 全量升级数据</h1>
-    <p>国际服 · TH8 起全部可升级项目 · 逐级费用与用时 · 逐级属性（生命/秒伤/射程）· 我的进度计算器</p>
+    <h1>部落冲突 <b>TH9 → TH19</b> 全量升级数据</h1>
+    <p>国际服 · TH9 起全部可升级项目 · 逐级费用与用时 · 逐级属性（生命/秒伤/射程）· 我的进度计算器</p>
     <div class="stat" id="heroStat"></div>
   </div>
 </div></div>
@@ -232,7 +232,7 @@ function fmtT(m){
   return s.trim() || '0 分';
 }
 
-let TH = 8, MODE = 'th', CAT = '全部', RESF = '全部', Q = '', PROG_MODE = false;
+let TH = 9, MODE = 'th', CAT = '全部', RESF = '全部', Q = '', PROG_MODE = false;
 let BUILDERS = 4, PROG = {}, refocus = null, deb = null;
 try {
   const s = JSON.parse(localStorage.getItem('coc_prog_v1') || 'null');
@@ -278,7 +278,7 @@ function renderTH(){
   const box = document.getElementById('thRow');
   const lab = PROG_MODE ? '我是' : '大本营';
   let h = `<span class="lab" style="min-width:auto">${lab}</span>`;
-  for (let t=8;t<=19;t++) h += `<button class="th-b ${t===TH&&(PROG_MODE||MODE==='th')?'on':''}" data-th="${t}">TH${t}</button>`;
+  for (let t=9;t<=19;t++) h += `<button class="th-b ${t===TH&&(PROG_MODE||MODE==='th')?'on':''}" data-th="${t}">TH${t}</button>`;
   if (!PROG_MODE) h += `<button class="th-b ${MODE==='all'?'on':''}" data-th="all" style="margin-left:10px">全部等级表</button>`;
   box.innerHTML = h;
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -659,7 +659,7 @@ function refreshAll(){
 function applyImport(o){
   if (o && o.format === 'coc-progress' && o.lv){
     PROG = o.lv || {};
-    if (o.th) TH = clampNum(+o.th, 8, 19);
+    if (o.th) TH = clampNum(+o.th, 9, 19);
     if (o.builders) BUILDERS = clampNum(+o.builders, 2, 6);
     PROG_MODE = true; saveProg(); refreshAll();
     note('<b>已恢复进度文件</b>：TH' + TH + ' · ' + Object.keys(PROG).length + ' 项等级 · ' + BUILDERS + ' 工人');
@@ -678,8 +678,8 @@ function applyImport(o){
   }
   const thRec = o.buildings.find(b => b.data === 1000001);
   const th = thRec ? +thRec.lvl : 0;
-  if (!th || th < 8 || th > 19){
-    note('这个村庄是大本营 TH' + (th || '?') + '；本页数据只覆盖 TH8–TH19。', true);
+  if (!th || th < 9 || th > 19){
+    note('这个村庄是大本营 TH' + (th || '?') + '；本页数据只覆盖 TH9–TH19。', true);
     return;
   }
   const secs = ['buildings','traps','units','spells','heroes','pets','equipment'];
@@ -724,8 +724,8 @@ function applyImport(o){
 /* 官方 API 玩家档案（/players/{tag}）：只有大本营、英雄、兵种/宠物/攻城器械、法术、装备，没有建筑/陷阱/城墙和工人数 */
 function applyOfficial(p){
   const th = +p.townHallLevel || 0;
-  if (!th || th < 8 || th > 19){
-    note('这个玩家是大本营 TH' + (th || '?') + '；本页数据只覆盖 TH8–TH19。', true);
+  if (!th || th < 9 || th > 19){
+    note('这个玩家是大本营 TH' + (th || '?') + '；本页数据只覆盖 TH9–TH19。', true);
     return;
   }
   const NG = Object.assign({}, PROG);
@@ -818,7 +818,7 @@ function render(){
   const imgs = Object.values(D.res).length + D.items.reduce((a,b)=>a+Object.keys(b.icons).length,0);
   document.getElementById('heroStat').innerHTML =
     `<div><b>${n}</b>可升级项目</div><div><b>${lv}</b>条等级数据</div>
-     <div><b>${imgs}</b>张游戏图片</div><div><b>TH8–TH19</b>12 个大本营</div>`;
+     <div><b>${imgs}</b>张游戏图片</div><div><b>TH9–TH19</b>11 个大本营</div>`;
 })();
 
 document.getElementById('q').oninput = e=>{ Q = e.target.value.trim(); render(); };
@@ -829,5 +829,5 @@ bindImport(); renderMode(); renderTH(); renderBuilders(); renderCat(); renderRes
 """
 
 html = HTML.replace('__CSS__', CSS).replace('__DATA__', DATA).replace('__LOGO__', 'data:' + D['logo']['m'] + ';base64,' + D['logo']['b'])
-open('部落冲突_TH8-TH19_全数据.html', 'w', encoding='utf-8').write(html)
+open('部落冲突_TH9-TH19_全数据.html', 'w', encoding='utf-8').write(html)
 print('生成 %.2f MB' % (len(html.encode('utf-8')) / 1048576))
