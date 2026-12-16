@@ -254,7 +254,7 @@ function applyModeUI(){
   if (rs) rs.classList.toggle('hide', !PROG_MODE);
 }
 function renderMode(){
-  document.querySelectorAll('#modeRow button').forEach(b=>{
+  document.querySelectorAll('#modeRow button[data-m]').forEach(b=>{
     b.classList.toggle('on', (b.dataset.m==='prog') === PROG_MODE);
     b.onclick = ()=>{
       PROG_MODE = b.dataset.m === 'prog';
