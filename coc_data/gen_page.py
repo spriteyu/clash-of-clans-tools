@@ -268,7 +268,7 @@ function renderMode(){
     b.classList.toggle('on', (b.dataset.m==='prog') === PROG_MODE);
     b.onclick = ()=>{
       PROG_MODE = b.dataset.m === 'prog';
-      if (PROG_MODE) RESF = '全部';
+      if (PROG_MODE){ RESF = '全部'; MODE = 'th'; }
       renderMode(); applyModeUI(); renderTH(); renderRes(); render();
     };
   });
@@ -560,8 +560,12 @@ function detailHTML(it){
   const cols = STAT_DEFS.filter(([k])=>lvs.some(L=>L[k]!=null));
   const strip = lvs.filter(L=>it.icons[String(L.lv)]).map(L=>
     `<figure><img src="${uri(it.icons[String(L.lv)])}"><figcaption>Lv${L.lv}</figcaption></figure>`).join('');
+  const isTHView = PROG_MODE || MODE === 'th';
+  const curLv = PROG_MODE ? curOf(it) : 0;
   const rows = lvs.map(L=>{
-    const cur = (!PROG_MODE && MODE==='th' && L.th===TH) ? ' class="cur"' : '';
+    // 数据表：当前大本营可升的等级段（th === 当前大本营）；我的进度：当前大本营下还没升到的等级
+    const hit = isTHView && (PROG_MODE ? (L.lv > curLv && (L.th || 99) <= TH) : L.th === TH);
+    const cur = hit ? ' class="cur"' : '';
     let costTxt;
     if (L.ore){
       costTxt = Object.keys(L.ore).filter(k=>L.ore[k]>0)
@@ -576,7 +580,7 @@ function detailHTML(it){
   const head = cols.map(([k,n])=>`<th>${n}</th>`).join('');
   return `${sInfo.length?`<div class="stat-chips">${sInfo.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
     ${strip?`<h4>各级外观</h4><div class="strip">${strip}</div>`:''}
-    <h4>逐级明细${(!PROG_MODE && MODE==='th')?'（金色行为当前大本营可升等级）':''}</h4>
+    <h4>逐级明细${isTHView ? (PROG_MODE ? '（金色行为当前大本营下还没升到的等级）' : '（金色行为当前大本营可升等级）') : ''}</h4>
     <div class="tbl-scroll"><table class="mini"><thead><tr><th>等级</th><th>所需大本营</th><th>费用</th><th>时间</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
