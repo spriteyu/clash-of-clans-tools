@@ -108,7 +108,7 @@ def icons_for(name):
 
 # ---------- 组装 ----------
 items = []
-def add(name, cat, levels, res_default, lvkey_cost, lvkey_time, tdiv=60):
+def add(name, cat, levels, res_default, lvkey_cost, lvkey_time, tdiv=60, _id=None):
     lv = []
     for L in levels:
         c = L.get(lvkey_cost)
@@ -125,7 +125,7 @@ def add(name, cat, levels, res_default, lvkey_cost, lvkey_time, tdiv=60):
         lv.append(rec)
     if not lv: return
     items.append({'en': name, 'cn': CN.get(name, name), 'cat': cat, 'levels': lv,
-                  'icons': icons_for(name)})
+                  'id': _id, 'icons': icons_for(name)})
 
 for b in B:
     if str(b.get('village')) != 'home': continue
@@ -137,24 +137,24 @@ for b in B:
     elif t == 'Army': cat = '军队'
     else: cat = '其他'
     if b['name'] in ("B.O.B's Hut",): continue
-    add(b['name'], cat, b['levels'], RES.get(b.get('upgrade_resource'), '金币'), 'build_cost', 'build_time')
+    add(b['name'], cat, b['levels'], RES.get(b.get('upgrade_resource'), '金币'), 'build_cost', 'build_time', _id=b.get('_id'))
 
 for b in TR:
     if str(b.get('village')) != 'home': continue
-    add(b['name'], '陷阱', b['levels'], '金币', 'build_cost', 'build_time')
+    add(b['name'], '陷阱', b['levels'], '金币', 'build_cost', 'build_time', _id=b.get('_id'))
 
 for b in H:
     if str(b.get('village')) != 'home': continue
     add(b['name'], '英雄', b['levels'], '暗重油' if 'Dark' in str(b.get('upgrade_resource')) else '圣水',
-        'upgrade_cost', 'upgrade_time')
+        'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
 
 for b in P:
-    add(b['name'], '宠物', b['levels'], '暗重油', 'upgrade_cost', 'upgrade_time')
+    add(b['name'], '宠物', b['levels'], '暗重油', 'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
 
 for b in S:
     dk = 'Dark' in str(b.get('upgrade_resource'))
     add(b['name'], '暗黑法术' if dk else '法术', b['levels'], '暗重油' if dk else '圣水',
-        'upgrade_cost', 'upgrade_time')
+        'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
 
 for b in T:
     if str(b.get('village')) != 'home': continue
@@ -164,10 +164,10 @@ for b in T:
     elif pb == 'Squad Barracks': continue
     elif dark: cat = '暗黑兵种'
     else: cat = '兵种'
-    add(b['name'], cat, b['levels'], '暗重油' if dark else '圣水', 'upgrade_cost', 'upgrade_time')
+    add(b['name'], cat, b['levels'], '暗重油' if dark else '圣水', 'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
 
 for b in E:
-    add(b['name'], '英雄装备', b['levels'], '矿石', 'upgrade_cost', 'upgrade_time')
+    add(b['name'], '英雄装备', b['levels'], '矿石', 'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
 
 # ---------- 城墙图标 ----------
 for it in items:

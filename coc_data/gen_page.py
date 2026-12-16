@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成 TH8-TH19 全量数据浏览页（单文件、含全部图标）"""
+"""生成 TH8-TH19 全量数据浏览页（单文件、含全部图标 + 我的进度 + 逐级属性）"""
 import json
 
 D = json.load(open('coc_data/page_data.json', encoding='utf-8'))
@@ -17,7 +17,6 @@ body{background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,"Segoe UI
 -webkit-font-smoothing:antialiased;padding-bottom:60px}
 .wrap{max-width:1360px;margin:0 auto;padding:0 18px}
 
-/* hero */
 .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);
 background:radial-gradient(1200px 300px at 20% -40%,rgba(90,60,180,.55),transparent 70%),
 radial-gradient(900px 260px at 85% -30%,rgba(20,120,200,.35),transparent 70%),
@@ -31,7 +30,6 @@ linear-gradient(180deg,#151d2a,#0d1117)}
 .hero .stat div{font-size:12px;color:var(--dim)}
 .hero .stat b{display:block;font-size:17px;color:var(--txt);font-weight:600}
 
-/* 控件 */
 .ctrl{position:sticky;top:0;z-index:40;background:rgba(13,17,23,.94);backdrop-filter:blur(10px);
 border-bottom:1px solid var(--line);padding:12px 0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -44,11 +42,16 @@ border-radius:8px;padding:5px 11px;font-size:13px;transition:.15s;white-space:no
 box-shadow:0 0 14px rgba(245,185,66,.3)}
 .th-b.lock{opacity:.35}
 .chip.on{background:var(--card2);border-color:var(--gold);color:var(--gold2)}
+.chip.sm{padding:3px 9px;font-size:12px}
 input[type=search]{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:8px;
 padding:6px 12px;font-size:13px;width:210px;outline:none}
 input[type=search]:focus{border-color:var(--gold)}
+.hide{display:none!important}
 
-/* 汇总 */
+.imp-note{margin:14px 0 0;padding:11px 14px;border:1px solid rgba(62,207,142,.45);background:rgba(62,207,142,.08);border-radius:10px;font-size:13px;line-height:1.65;color:var(--txt)}
+.imp-note.warn{border-color:rgba(245,185,66,.55);background:rgba(245,185,66,.08)}
+.imp-note .dim{color:var(--dim)}
+.imp-note b{color:var(--gold2)}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0 6px}
 .card{background:linear-gradient(180deg,var(--card),#161d29);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .card .k{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
@@ -56,12 +59,10 @@ input[type=search]:focus{border-color:var(--gold)}
 .card .s{font-size:11px;color:var(--dim);margin-top:3px}
 .i{width:13px;height:13px;object-fit:contain;vertical-align:-2px}
 
-/* 表格 */
 .sec{margin-top:22px}
 .sec-h{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;padding-left:2px}
 .sec-h h2{font-size:15px;font-weight:600;color:var(--gold2)}
 .sec-h span{font-size:12px;color:var(--dim)}
-tbl{display:block}
 table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 thead th{background:#1d2534;color:var(--dim);font-size:12px;font-weight:500;
 text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}
@@ -93,10 +94,11 @@ tr.detail:hover td{background:#141b26}
 .strip figure{flex:none;text-align:center}
 .strip img{width:44px;height:44px;object-fit:contain;background:#0f151e;border-radius:7px;padding:2px;border:1px solid #24304085}
 .strip figcaption{font-size:10px;color:var(--dim);margin-top:2px}
+.tbl-scroll{overflow-x:auto}
 .mini{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.mini th{background:#1b2432;color:var(--dim);font-size:11px;padding:5px 8px;text-align:right;font-weight:500}
+.mini th{background:#1b2432;color:var(--dim);font-size:11px;padding:5px 8px;text-align:right;font-weight:500;white-space:nowrap}
 .mini th:first-child{text-align:left}
-.mini td{padding:4px 8px;font-size:12px;border-top:1px solid #202939;text-align:right}
+.mini td{padding:4px 8px;font-size:12px;border-top:1px solid #202939;text-align:right;white-space:nowrap}
 .mini td:first-child{text-align:left}
 .mini tr.cur{background:rgba(245,185,66,.08)}
 .mini tr.cur td{color:var(--gold2)}
@@ -105,8 +107,20 @@ filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 .empty{text-align:center;color:var(--dim);padding:50px 0;font-size:13px}
 footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);color:#5f6b7f;font-size:12px;line-height:1.9}
 footer b{color:#8794a8}
-.wall-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
-.wall-bar .chip{font-size:12px}
+
+/* 我的进度 */
+.lv-in{width:60px;background:#0f151e;border:1px solid var(--line);color:var(--txt);border-radius:6px;
+padding:3px 6px;font-size:13px;text-align:center;outline:none;font-variant-numeric:tabular-nums}
+.lv-in:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,185,66,.15)}
+.lv-in.done{border-color:#2c6b4b;color:#3ecf8e}
+.inpw{display:flex;align-items:center;gap:5px;justify-content:flex-end}
+.dim{color:var(--dim);font-size:12px}
+tr.done td:first-child b{color:#7f8da3}
+.stat-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.stat-chips span{font-size:11px;color:#9fb0c8;background:#1b2432;border:1px solid #2b3648;border-radius:6px;padding:2px 8px}
+.prog-tip{font-size:12px;color:#5f6b7f;margin:10px 2px 0;line-height:1.8}
+.prog-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:#1b2432;margin-top:8px;border:1px solid #24304a}
+.prog-bar i{display:block;height:100%}
 """
 
 HTML = r"""<!DOCTYPE html>
@@ -122,27 +136,39 @@ HTML = r"""<!DOCTYPE html>
   <img src="__LOGO__" alt="Clash of Clans">
   <div>
     <h1>部落冲突 <b>TH8 → TH19</b> 全量升级数据</h1>
-    <p>国际服 · TH8 起全部可升级项目 · 逐级费用与用时 · 附各级真实游戏图片</p>
+    <p>国际服 · TH8 起全部可升级项目 · 逐级费用与用时 · 逐级属性（生命/秒伤/射程）· 我的进度计算器</p>
     <div class="stat" id="heroStat"></div>
   </div>
 </div></div>
 
 <div class="ctrl"><div class="wrap">
+  <div class="row" id="modeRow"><span class="lab">模式</span>
+    <button class="chip sm on" data-m="browse">数据表</button>
+    <button class="chip sm" data-m="prog">我的进度</button>
+    <span style="flex:1"></span>
+    <button class="chip sm" id="btnImport" title="读取游戏内导出的村庄 JSON（也可以把文件直接拖进页面），自动填入等级">导入村庄 JSON</button>
+    <button class="chip sm" id="btnExport" title="把当前填写的进度存成 JSON，换电脑或备份用">导出进度</button>
+    <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+  </div>
   <div class="row" id="thRow"><span class="lab">大本营</span></div>
+  <div class="row" id="bldRow"><span class="lab">工人</span></div>
   <div class="row" id="catRow"><span class="lab">分类</span></div>
-  <div class="row"><span class="lab">资源</span><div class="row" id="resRow" style="margin:0"></div>
+  <div class="row" id="resRow"><span class="lab">资源</span><span class="row" id="resChips" style="gap:8px"></span>
     <span style="flex:1"></span>
     <input type="search" id="q" placeholder="搜索名称…"></div>
 </div></div>
 
 <div class="wrap">
+  <div id="impNote" class="imp-note hide"></div>
   <div class="sum" id="sum"></div>
   <div id="body"></div>
   <footer>
-    <b>数值来源</b>：ClashKing 官方解析的客户端静态数据（assets.clashk.ing/static_data），包含每个等级的精确费用、用时与所需大本营等级；城墙数量取自 Clash of Clans 社区 Wiki 的 NumberAvailable 模板（与游戏内一致）。抓取时间 2026-12-01。<br>
+    <b>数值来源</b>：ClashKing 官方解析的客户端静态数据（assets.clashk.ing/static_data），包含每个等级的费用、用时、所需大本营，以及生命值 / 秒伤 / 伤害 / 持续时间 / 范围 / 治疗量等战斗属性；城墙数量取自 Clash of Clans 社区 Wiki 的 NumberAvailable 模板（与游戏内一致）。抓取时间 2026-12-01。<br>
     <b>图片</b>：建筑与陷阱的每一级外观、兵种/英雄/宠物/法术/装备图标、资源图标，均取自 ClashKing 公共资源库；游戏 Logo 取自官方社区 Wiki。<br>
     <b>计算口径</b>：每行代表「升到该等级」的一次升级；小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录累加。<br>
-    <b>说明</b>：英雄装备消耗矿石（闪耀/流光/星辉），不占用建筑工人与实验室，升级无等待时间。<br>
+    <b>我的进度</b>：填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；建筑工人、实验室、英雄大厅三条线并行，取最慢的一条作为完工估算；城墙与英雄装备升级瞬时完成、不占工人。假设同种建筑当前等级一致。<br>
+    <b>导入</b>：点「导入村庄 JSON」或把游戏导出的数据文件拖进页面，自动识别大本营、工人数与各项目当前等级（正在升级的按完成后 +1 级计；同种建筑等级不一致时按最低等级估算，并在顶部列出差异）。「导出进度」会把当前填写内容存成 JSON。<br>
+    <b>属性</b>：射程原始值 100 = 1 格；攻击间隔 = 攻击速度 / 1000 秒；速度值为游戏内原始值（越大越快）。<br>
     <b>注意</b>：游戏内版本更新频繁，若与游戏实际不符，以游戏内为准。本页仅供规划参考，与 Supercell 无关。
   </footer>
 </div>
@@ -154,14 +180,14 @@ const RES_ICON = {
 };
 const ORE_ICON = { 'shiny_ore': D.res.shiny_ore, 'glowy_ore': D.res.glowy_ore, 'starry_ore': D.res.starry_ore };
 const ORE_CN = { shiny_ore:'闪耀', glowy_ore:'流光', starry_ore:'星辉' };
-const OREURI = {};
-for (const k in ORE_ICON) OREURI[k] = uri(ORE_ICON[k]);
 function uri(o){ return o ? 'data:'+o.m+';base64,'+o.b : ''; }
-const RESURI = {};
-for (const k in RES_ICON) RESURI[k] = uri(RES_ICON[k]);
+const OREURI = {}; for (const k in ORE_ICON) OREURI[k] = uri(ORE_ICON[k]);
+const RESURI = {}; for (const k in RES_ICON) RESURI[k] = uri(RES_ICON[k]);
 
 const CATS = ['大本营','防御','陷阱','资源','军队','英雄','宠物','兵种','暗黑兵种','攻城器械','法术','暗黑法术','英雄装备','城墙','其他'];
-const CAT_CN = {};
+const UNIT_CATS = ['兵种','暗黑兵种','法术','暗黑法术','攻城器械','宠物','英雄','英雄装备'];
+const LAB_CATS = ['兵种','暗黑兵种','法术','暗黑法术','攻城器械','宠物'];
+const HERO_CATS = ['英雄'];
 
 function fmt(n){
   if (n==null) return '—';
@@ -181,9 +207,15 @@ function fmtT(m){
   return s.trim() || '0 分';
 }
 
-let TH = 8, MODE = 'th', CAT = '全部', RESF = '全部', Q = '';
+let TH = 8, MODE = 'th', CAT = '全部', RESF = '全部', Q = '', PROG_MODE = false;
+let BUILDERS = 4, PROG = {}, refocus = null, deb = null;
+try {
+  const s = JSON.parse(localStorage.getItem('coc_prog_v1') || 'null');
+  if (s){ BUILDERS = Math.min(6, Math.max(2, s.builders || 4)); PROG = s.lv || {}; }
+} catch(e){}
+function saveProg(){ try { localStorage.setItem('coc_prog_v1', JSON.stringify({builders:BUILDERS, lv:PROG})); } catch(e){} }
 
-/* 图标选取 */
+/* ---------- 通用 ---------- */
 function pickIcon(it, lv){
   const keys = Object.keys(it.icons);
   if (!keys.length) return '';
@@ -193,49 +225,74 @@ function pickIcon(it, lv){
   for (const n of nums) if (n <= lv) k = n;
   return uri(it.icons[String(k)]);
 }
+function rowsOf(it, th, all){ return it.levels.filter(L => all || L.th === th); }
+function countOf(it, th){ const c = it.count && it.count[String(th)]; return c || 1; }
+function maxLvAt(it, th){ let m = 0; for (const L of it.levels) if ((L.th||99) <= th && L.lv > m) m = L.lv; return m; }
+function curOf(it){ const n = parseInt(PROG[it.en], 10); return isNaN(n) ? 0 : n; }
 
-/* 某条目在某 TH 下的行 */
-function rowsOf(it, th, all){
-  return it.levels.filter(L => all || L.th === th);
+/* ---------- 控件 ---------- */
+function applyModeUI(){
+  document.getElementById('bldRow').classList.toggle('hide', !PROG_MODE);
+  document.getElementById('resChips').classList.toggle('hide', PROG_MODE);
+  document.querySelector('#resRow .lab').classList.toggle('hide', PROG_MODE);
+  const rs = document.getElementById('btnReset');
+  if (rs) rs.classList.toggle('hide', !PROG_MODE);
 }
-function countOf(it, th){
-  const c = it.count && it.count[String(th)];
-  return c || 1;
+function renderMode(){
+  document.querySelectorAll('#modeRow button').forEach(b=>{
+    b.classList.toggle('on', (b.dataset.m==='prog') === PROG_MODE);
+    b.onclick = ()=>{
+      PROG_MODE = b.dataset.m === 'prog';
+      if (PROG_MODE) RESF = '全部';
+      renderMode(); applyModeUI(); renderTH(); renderRes(); render();
+    };
+  });
+  applyModeUI();
 }
-
-/* 渲染 TH 按钮 */
 function renderTH(){
   const box = document.getElementById('thRow');
-  let h = '<span class="lab">大本营</span>';
-  for (let t=8;t<=19;t++) h += `<button class="th-b ${t===TH&&MODE==='th'?'on':''}" data-th="${t}">TH${t}</button>`;
-  h += `<button class="th-b ${MODE==='all'?'on':''}" data-th="all" style="margin-left:10px">全部等级表</button>`;
+  const lab = PROG_MODE ? '我是' : '大本营';
+  let h = `<span class="lab" style="min-width:auto">${lab}</span>`;
+  for (let t=8;t<=19;t++) h += `<button class="th-b ${t===TH&&(PROG_MODE||MODE==='th')?'on':''}" data-th="${t}">TH${t}</button>`;
+  if (!PROG_MODE) h += `<button class="th-b ${MODE==='all'?'on':''}" data-th="all" style="margin-left:10px">全部等级表</button>`;
   box.innerHTML = h;
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     if (b.dataset.th==='all'){ MODE='all'; } else { MODE='th'; TH=+b.dataset.th; }
     renderTH(); render();
   });
 }
+function renderBuilders(){
+  const box = document.getElementById('bldRow');
+  let h = '<span class="lab">工人</span>';
+  // 工人上限 6：5 座工人小屋 + B.O.B 控制小屋（第 6 个，夜世界解锁）
+  for (let i=2;i<=6;i++) h += `<button class="chip sm ${i===BUILDERS?'on':''}" data-b="${i}" title="${i===6?'5 座工人小屋 + B.O.B 小屋（第 6 个工人）':''}">${i}</button>`;
+  h += `<span style="flex:1"></span><button class="chip sm" id="btnReset" title="清空已填等级">清零</button>`;
+  box.innerHTML = h;
+  box.querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{ BUILDERS=+b.dataset.b; saveProg(); renderBuilders(); render(); });
+  const rs = document.getElementById('btnReset');
+  if (rs) rs.onclick = ()=>{ if (confirm('清空所有已填的当前等级？')){ PROG = {}; saveProg(); render(); } };
+}
 function renderCat(){
   const box = document.getElementById('catRow');
   let h = '<span class="lab">分类</span>';
   const all = ['全部', ...CATS];
-  for (const c of all) h += `<button class="chip ${c===CAT?'on':''}" data-c="${c}">${c}</button>`;
+  for (const c of all) h += `<button class="chip sm ${c===CAT?'on':''}" data-c="${c}">${c}</button>`;
   box.innerHTML = h;
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ CAT=b.dataset.c; renderCat(); render(); });
 }
 function renderRes(){
-  const box = document.getElementById('resRow');
+  const box = document.getElementById('resChips');
   let h = '';
   for (const c of ['全部','金币','圣水','暗重油']) {
     const ic = RESURI[c] ? `<img class="g-ico" src="${RESURI[c]}">` : '';
-    h += `<button class="chip ${c===RESF?'on':''}" data-r="${c}">${ic}${c}</button>`;
+    h += `<button class="chip sm ${c===RESF?'on':''}" data-r="${c}">${ic}${c}</button>`;
   }
   box.innerHTML = h;
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ RESF=b.dataset.r; renderRes(); render(); });
 }
 
-/* 汇总 */
-function renderSum(rows){
+/* ---------- 浏览模式 ---------- */
+function renderBrowseSum(rows){
   let g=0,e=0,d=0,t=0,lab=0,n=0;
   for (const r of rows){
     const c = r.L.cost * r.cnt;
@@ -243,48 +300,36 @@ function renderSum(rows){
     else if (r.L.res==='圣水') e += c;
     else if (r.L.res==='暗重油') d += c;
     if (r.L.time) t += r.L.time * r.cnt;
-    if (r.it.cat==='兵种'||r.it.cat==='暗黑兵种'||r.it.cat==='法术'||r.it.cat==='暗黑法术'||r.it.cat==='攻城器械'||r.it.cat==='宠物') lab += (r.L.time||0)*r.cnt;
+    if (LAB_CATS.includes(r.it.cat)) lab += (r.L.time||0)*r.cnt;
     n++;
   }
-  const wd = Math.ceil(t/1440);
   const card = (k,v,s,ic)=>`<div class="card"><div class="k">${ic||''}${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   let html = '';
   html += card('金币合计', fmt(g), '按可建数量计算', RESURI['金币']?`<img class="i" src="${RESURI['金币']}">`:'');
   html += card('圣水合计', fmt(e), '按可建数量计算', RESURI['圣水']?`<img class="i" src="${RESURI['圣水']}">`:'');
   html += card('暗黑重油合计', fmt(d), '按可建数量计算', RESURI['暗重油']?`<img class="i" src="${RESURI['暗重油']}">`:'');
-  html += card('工人工时', (t/1440).toFixed(1)+' 天', `4 工人约 ${Math.ceil(t/(1440*4))} 天`);
+  html += card('工人工时', (t/1440).toFixed(1)+' 天', `${BUILDERS} 工人约 ${Math.ceil(t/(1440*BUILDERS))} 天`);
   html += card('实验室工时', (lab/1440).toFixed(1)+' 天', '研究与升级总时长');
   html += card('升级项', n+' 项', MODE==='all'?'全部等级':'当前大本营');
   document.getElementById('sum').innerHTML = html;
 }
 
-/* 分组渲染 */
-function render(){
-  const out = [];
+function renderBrowse(){
   const all = MODE === 'all';
   const byCat = new Map();
-  let totalRows = 0;
-
   for (const it of D.items){
     if (CAT !== '全部' && it.cat !== CAT) continue;
     if (Q && !(it.cn.includes(Q) || it.en.toLowerCase().includes(Q.toLowerCase()))) continue;
-    const rows = rowsOf(it, TH, all).filter(L=>{
-      if (RESF === '全部') return true;
-      return L.res === RESF;
-    });
+    const rows = rowsOf(it, TH, all).filter(L=> RESF==='全部' ? true : L.res===RESF);
     if (!rows.length) continue;
     if (!byCat.has(it.cat)) byCat.set(it.cat, []);
     byCat.get(it.cat).push({it, rows});
-    totalRows += rows.length;
   }
-
-  renderSum([].concat(...[...byCat.values()].map(g=>g.flatMap(x=>x.rows.map(L=>({L, it:x.it, cnt: all?1:countOf(x.it,TH)}))))));
-
+  renderBrowseSum([].concat(...[...byCat.values()].map(g=>g.flatMap(x=>x.rows.map(L=>({L, it:x.it, cnt: all?1:countOf(x.it,TH)}))))));
   if (!byCat.size){
     document.getElementById('body').innerHTML = '<div class="empty">这个筛选条件下没有升级项</div>';
     return;
   }
-
   let html = '';
   for (const cat of CATS){
     if (!byCat.has(cat)) continue;
@@ -293,26 +338,29 @@ function render(){
     const body = [];
     for (const {it, rows} of list){
       const cnt = all ? 1 : countOf(it, TH);
-      const first = rows[0];
       const minTh = Math.min(...it.levels.filter(L=>L.th).map(L=>L.th));
       const isNew = minTh === TH && MODE === 'th';
       let subG=0,subE=0,subD=0,subT=0;
       for (const L of rows){
-        const c = (L.cost||0) * (MODE==='all'?1:cnt);
+        const c = (L.cost||0) * (all?1:cnt);
         if (L.res==='金币') subG+=c; else if (L.res==='圣水') subE+=c; else if (L.res==='暗重油') subD+=c;
-        subT += (L.time||0) * (MODE==='all'?1:cnt);
+        subT += (L.time||0) * (all?1:cnt);
       }
       sumG+=subG; sumE+=subE; sumD+=subD; sumT+=subT;
-
       const maxLv = Math.max(...rows.map(r=>r.lv));
       const ic = pickIcon(it, maxLv);
-      const badge = (it.cat==='大本营'||it.cat==='兵种'||it.cat==='暗黑兵种'||it.cat==='法术'||it.cat==='暗黑法术'||it.cat==='宠物'||it.cat==='攻城器械'||it.cat==='英雄')
-        ? '' : (isNew ? '<span class="bdg new">新增</span>' : '');
-      const isUnit = ['兵种','暗黑兵种','法术','暗黑法术','攻城器械','小队兵种','宠物','英雄','英雄装备'].includes(it.cat);
-      const st0 = (isUnit || rows[0].lv === 1) ? rows[0].lv : rows[0].lv - 1;
+      const badge = UNIT_CATS.includes(it.cat) ? '' : (isNew ? '<span class="bdg new">新增</span>' : '');
+      const st0 = (UNIT_CATS.includes(it.cat) || rows[0].lv === 1) ? rows[0].lv : rows[0].lv - 1;
       const lvTxt = rows.length === 1
         ? (rows[0].lv === 1 ? 'Lv 1' : `Lv ${rows[0].lv-1} → ${rows[0].lv}`)
         : `Lv ${st0} → ${rows[rows.length-1].lv}`;
+      const topL = rows[rows.length-1];
+      const bits = [];
+      if (it.s && it.s.housing_space) bits.push('占'+it.s.housing_space+'格');
+      if (topL.hp!=null) bits.push('生命 '+topL.hp);
+      if (topL.dps!=null) bits.push('秒伤 '+topL.dps);
+      if (topL.dmg!=null) bits.push('伤害 '+topL.dmg);
+      const hs = bits.length ? ' · ' + bits.join(' · ') : '';
       const cell = (r)=>{
         if (r.ore){
           const parts = Object.keys(r.ore).filter(k=>r.ore[k]>0)
@@ -326,7 +374,7 @@ function render(){
       let trs = '';
       if (rows.length === 1){
         const r = rows[0];
-        trs = `<tr data-k="${it.en}"><td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}${badge}</b><i>${it.en}</i></div></div></td>
+        trs = `<tr data-k="${it.en}"><td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}${badge}</b><i>${it.en}${hs}</i></div></div></td>
           <td class="lv">${lvTxt}</td>${cell(r)}<td>${MODE==='all'?'TH'+r.th:cnt}</td>
           <td class="cost">${fmt((r.cost||0)*cnt)}</td><td>${fmtT((r.time||0)*cnt)}</td></tr>`;
       } else {
@@ -335,7 +383,7 @@ function render(){
         const mv = Math.max(subG,subE,subD);
         const mic = isOre ? '' : (RESURI[mr] ? `<img class="g-ico" src="${RESURI[mr]}">` : '');
         const costTxt = isOre ? '<span style="color:#8c9ab0;font-size:12px">矿石 · 见明细</span>' : mic+fmt(mv);
-        trs = `<tr data-k="${it.en}"><td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}${badge}</b><i>${it.en}</i></div></div></td>
+        trs = `<tr data-k="${it.en}"><td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}${badge}</b><i>${it.en}${hs}</i></div></div></td>
           <td class="lv">${lvTxt}<span style="color:#5f6b7f"> · ${rows.length} 级</span></td>
           <td class="cost">${costTxt}</td><td>${fmtT(subT)}</td><td>${MODE==='all'?'—':cnt}</td>
           <td class="cost">${costTxt}</td><td>${fmtT(subT)}</td></tr>`;
@@ -353,33 +401,137 @@ function render(){
   bindRows();
 }
 
+/* ---------- 我的进度 ---------- */
+function remain(it, th){
+  const cur = curOf(it), cnt = countOf(it, th), maxLv = maxLvAt(it, th);
+  const r = {g:0,e:0,d:0,t:0,n:0,left:0,maxLv,cnt,ore:{shiny_ore:0,glowy_ore:0,starry_ore:0}};
+  for (const L of it.levels){
+    if ((L.th||99) > th || L.lv <= cur) continue;
+    r.left++; r.n++;
+    if (L.ore) for (const k in r.ore) if (L.ore[k]) r.ore[k] += L.ore[k]*cnt;
+    const c = (L.cost||0) * cnt;
+    if (L.res==='金币') r.g+=c; else if (L.res==='圣水') r.e+=c; else if (L.res==='暗重油') r.d+=c;
+    r.t += (L.time||0) * cnt;
+  }
+  return r;
+}
+function costMix(r){
+  const p = [];
+  if (r.g) p.push(`${RESURI['金币']?`<img class="g-ico" src="${RESURI['金币']}">`:''}${fmt(r.g)}`);
+  if (r.e) p.push(`${RESURI['圣水']?`<img class="g-ico" src="${RESURI['圣水']}">`:''}${fmt(r.e)}`);
+  if (r.d) p.push(`${RESURI['暗重油']?`<img class="g-ico" src="${RESURI['暗重油']}">`:''}${fmt(r.d)}`);
+  if (!p.length){
+    const o = [];
+    for (const k in r.ore) if (r.ore[k]) o.push(`${OREURI[k]?`<img class="g-ico" src="${OREURI[k]}">`:''}${fmtNum(r.ore[k])}`);
+    if (o.length) return o.join(' ');
+  }
+  return p.length ? p.join('&nbsp; ') : '—';
+}
+function progTotals(){
+  let g=0,e=0,d=0,w=0,lab=0,hero=0,n=0,items=0;
+  const ore={shiny_ore:0,glowy_ore:0,starry_ore:0};
+  for (const it of D.items){
+    if (!maxLvAt(it,TH)) continue;
+    const r = remain(it, TH);
+    g+=r.g; e+=r.e; d+=r.d; n+=r.n;
+    for (const k in ore) ore[k]+=r.ore[k];
+    if (LAB_CATS.includes(it.cat)) lab+=r.t;
+    else if (HERO_CATS.includes(it.cat)) hero+=r.t;
+    else w+=r.t;
+    if (r.left) items++;
+  }
+  return {g,e,d,w,lab,hero,n,ore,items};
+}
+function renderProgSum(){
+  const T = progTotals();
+  const dW = T.w/(1440*BUILDERS), dL = T.lab/1440, dH = T.hero/1440;
+  const eta = Math.max(dW, dL, dH);
+  const dt = new Date(Date.now() + eta*86400000);
+  const dtxt = (dt.getMonth()+1)+' 月 '+dt.getDate()+' 日';
+  const card = (k,v,s,ic)=>`<div class="card"><div class="k">${ic||''}${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  let html = '';
+  html += card('剩余金币', fmt(T.g), '按当前进度计算', RESURI['金币']?`<img class="i" src="${RESURI['金币']}">`:'');
+  html += card('剩余圣水', fmt(T.e), '按当前进度计算', RESURI['圣水']?`<img class="i" src="${RESURI['圣水']}">`:'');
+  html += card('剩余暗黑重油', fmt(T.d), '按当前进度计算', RESURI['暗重油']?`<img class="i" src="${RESURI['暗重油']}">`:'');
+  html += card('工人总工时', (T.w/1440).toFixed(1)+' 天', `按 ${BUILDERS} 工人 ≈ ${Math.ceil(dW)} 天`);
+  html += card('实验室', (T.lab/1440).toFixed(1)+' 天', '与工人并行');
+  html += card('英雄大厅', (T.hero/1440).toFixed(1)+' 天', '与工人并行');
+  html += card('预计完工', eta ? ('≈ '+Math.ceil(eta)+' 天') : '已满级', eta ? dtxt : '没有待升级项');
+  html += card('待升级档数', T.n+' 档', T.items+' 个项目未满');
+  document.getElementById('sum').innerHTML = html;
+}
+function renderProg(){
+  const byCat = new Map();
+  for (const it of D.items){
+    if (CAT !== '全部' && it.cat !== CAT) continue;
+    if (Q && !(it.cn.includes(Q) || it.en.toLowerCase().includes(Q.toLowerCase()))) continue;
+    if (!maxLvAt(it, TH)) continue;
+    if (!byCat.has(it.cat)) byCat.set(it.cat, []);
+    byCat.get(it.cat).push(it);
+  }
+  renderProgSum();
+  if (!byCat.size){
+    document.getElementById('body').innerHTML = '<div class="empty">这个筛选条件下没有可升级项目</div>';
+    return;
+  }
+  let html = '';
+  for (const cat of CATS){
+    if (!byCat.has(cat)) continue;
+    const list = byCat.get(cat);
+    const body = [];
+    let sg=0,se=0,sd=0,st=0,sn=0,left=0;
+    for (const it of list){
+      const r = remain(it, TH);
+      const maxLv = r.maxLv, cur = Math.min(curOf(it), maxLv);
+      const ic = pickIcon(it, cur || maxLv);
+      sg+=r.g; se+=r.e; sd+=r.d; st+=r.t; sn+=r.n;
+      if (r.left) left++;
+      body.push(`<tr data-k="${it.en}" class="${r.left?'':'done'}">
+        <td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}</b><i>${it.en}</i></div></div></td>
+        <td><div class="inpw"><input class="lv-in ${r.left?'':'done'}" type="number" inputmode="numeric" data-en="${it.en}" min="0" max="${maxLv}" value="${cur}"><span class="dim">/ ${maxLv}</span></div></td>
+        <td class="cost">${r.left?costMix(r):'<span class="dim">已满</span>'}</td>
+        <td class="rt">${r.left?fmtT(r.t):'<span class="dim">—</span>'}</td>
+      </tr>`);
+    }
+    const money = [['金币',sg],['圣水',se],['暗重油',sd]].filter(x=>x[1]>0)
+      .map(x=>`${RESURI[x[0]]?`<img class="g-ico" src="${RESURI[x[0]]}">`:''}${fmt(x[1])}`).join(' ' + ' / ') || '—';
+    body.push(`<tr class="sub"><td>${cat} 小计</td><td>${left} 项未满</td><td>${money}</td><td>${fmtT(st)}</td></tr>`);
+    html += `<div class="sec"><div class="sec-h"><h2>${cat}</h2><span>${list.length} 项</span></div>
+      <table><thead><tr><th>项目</th><th class="l">当前 / 满级</th><th>剩余资源</th><th>剩余时间</th></tr></thead>
+      <tbody>${body.join('')}</tbody></table></div>`;
+  }
+  html += `<div class="prog-tip">工人、实验室、英雄大厅三条线并行，完工取最慢的一条。城墙与英雄装备升级瞬时完成、不占工人。同种建筑按统一等级估算（你有 4 座加农炮，只有 1 座没升满时，填平均等级会更接近实际）。</div>`;
+  document.getElementById('body').innerHTML = html;
+  bindRows();
+}
 
-function bindRows(){
-  document.querySelectorAll('tr[data-k]').forEach(tr=>{
-    tr.onclick = ()=>{
-      if (tr.dataset.k === '__wall__'){
-        const wd = document.getElementById('wallDet');
-        if (wd) wd.style.display = wd.style.display === 'none' ? 'block' : 'none';
-        return;
-      }
-      const next = tr.nextElementSibling;
-      if (next && next.classList.contains('detail')){ next.remove(); return; }
-      const it = D.items.find(x=>x.en===tr.dataset.k);
-      if (!it) return;
-      const d = document.createElement('tr');
-      d.className = 'detail';
-      d.innerHTML = `<td colspan="7"><div class="det">${detailHTML(it)}</div></td>`;
-      tr.after(d);
-    };
-  });
+/* ---------- 明细 ---------- */
+const STAT_DEFS = [['hp','生命值'],['dps','秒伤'],['dmg','伤害'],['dur','持续'],['rad','范围'],['heal','治疗']];
+
+const TYPE_CN = {Defense:'防御建筑', Army:'军队建筑', Resource:'资源建筑', Wall:'城墙', Worker:'工人小屋', Helper:'助手小屋', 'Town Hall':'大本营', Common:'普通装备', Epic:'史诗装备'};
+function itemStatic(it){
+  const s = it.s || {}, a = [];
+  if (s.housing_space) a.push('占用空间 '+s.housing_space);
+  if (s.movement_speed) a.push('速度 '+s.movement_speed);
+  if (s.attack_speed) a.push('攻击间隔 '+(s.attack_speed/1000)+' 秒');
+  if (s.attack_range!=null) a.push(s.attack_range<100 ? '近战' : '射程 '+(s.attack_range/100)+' 格');
+  if (s.is_flying) a.push('飞行');
+  const tg=[]; if (s.is_ground_targeting) tg.push('地面'); if (s.is_air_targeting) tg.push('空中');
+  if (tg.length) a.push('目标 '+tg.join('/'));
+  if (s.width) a.push('占地 '+s.width+'×'+s.width);
+  if (s.type) a.push(TYPE_CN[s.type] || s.type);
+  if (s.rarity) a.push(TYPE_CN[s.rarity] || s.rarity);
+  return a;
 }
 
 function detailHTML(it){
   const lvs = it.levels;
+  const sInfo = itemStatic(it);
+  const cols = STAT_DEFS.filter(([k])=>lvs.some(L=>L[k]!=null));
   const strip = lvs.filter(L=>it.icons[String(L.lv)]).map(L=>
     `<figure><img src="${uri(it.icons[String(L.lv)])}"><figcaption>Lv${L.lv}</figcaption></figure>`).join('');
   const rows = lvs.map(L=>{
-    const cur = (MODE==='th' && L.th===TH) ? ' class="cur"' : '';
+    const cur = (!PROG_MODE && MODE==='th' && L.th===TH) ? ' class="cur"' : '';
     let costTxt;
     if (L.ore){
       costTxt = Object.keys(L.ore).filter(k=>L.ore[k]>0)
@@ -388,20 +540,157 @@ function detailHTML(it){
       const ic = RESURI[L.res] ? `<img class="g-ico" src="${RESURI[L.res]}">` : '';
       costTxt = L.cost==null?'—':ic+fmtNum(L.cost);
     }
-    return `<tr${cur}><td>${L.lv}</td><td>TH${L.th||'—'}</td><td>${costTxt}</td><td>${fmtT(L.time)}</td></tr>`;
+    const st = cols.map(([k])=>`<td>${L[k]==null?'—':fmtNum(L[k])}</td>`).join('');
+    return `<tr${cur}><td>${L.lv}</td><td>TH${L.th||'—'}</td><td>${costTxt}</td><td>${fmtT(L.time)}</td>${st}</tr>`;
   }).join('');
-  return `${strip?`<h4>各级外观</h4><div class="strip">${strip}</div>`:''}
-    <h4>逐级明细${MODE==='th'?'（金色行为当前大本营可升等级）':''}</h4>
-    <table class="mini"><thead><tr><th>等级</th><th>所需大本营</th><th>费用</th><th>时间</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const head = cols.map(([k,n])=>`<th>${n}</th>`).join('');
+  return `${sInfo.length?`<div class="stat-chips">${sInfo.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
+    ${strip?`<h4>各级外观</h4><div class="strip">${strip}</div>`:''}
+    <h4>逐级明细${(!PROG_MODE && MODE==='th')?'（金色行为当前大本营可升等级）':''}</h4>
+    <div class="tbl-scroll"><table class="mini"><thead><tr><th>等级</th><th>所需大本营</th><th>费用</th><th>时间</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-/* 城墙 */
-function renderWall(){
-  const w = D.wall.filter(x=>x.th===TH || (MODE==='all'));
-  return w;
+function bindRows(){
+  const span = PROG_MODE ? 4 : 7;
+  document.querySelectorAll('tr[data-k]').forEach(tr=>{
+    tr.onclick = (e)=>{
+      if (e.target.closest('input')) return;
+      const next = tr.nextElementSibling;
+      if (next && next.classList.contains('detail')){ next.remove(); return; }
+      const it = D.items.find(x=>x.en===tr.dataset.k);
+      if (!it) return;
+      const d = document.createElement('tr');
+      d.className = 'detail';
+      d.innerHTML = `<td colspan="${span}"><div class="det">${detailHTML(it)}</div></td>`;
+      tr.after(d);
+    };
+  });
+  document.querySelectorAll('input.lv-in').forEach(inp=>{
+    inp.oninput = ()=>{
+      const en = inp.dataset.en, m = +inp.max;
+      let v = parseInt(inp.value, 10); if (isNaN(v)) v = 0;
+      v = Math.max(0, Math.min(m, v));
+      PROG[en] = v; saveProg();
+      refocus = en;
+      clearTimeout(deb);
+      deb = setTimeout(()=>render(), 400);
+    };
+  });
 }
 
-/* hero */
+/* ---------- 导入 / 导出 ---------- */
+const ID2EN = {};
+for (const it of D.items) if (it.id) ID2EN[it.id] = it.en;
+function clampNum(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+function note(msg, warn){
+  const el = document.getElementById('impNote');
+  if (!msg){ el.classList.add('hide'); return; }
+  el.innerHTML = msg;
+  el.className = 'imp-note' + (warn ? ' warn' : '');
+}
+function readFile(f){
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try { applyImport(JSON.parse(r.result)); }
+    catch(e){ note('读取失败：这个文件不是合法的 JSON（' + e.message + '）', true); }
+  };
+  r.onerror = ()=> note('读取文件失败，换个文件再试。', true);
+  r.readAsText(f, 'utf-8');
+}
+function refreshAll(){
+  renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderCat(); renderRes(); render();
+}
+function applyImport(o){
+  if (o && o.format === 'coc-progress' && o.lv){
+    PROG = o.lv || {};
+    if (o.th) TH = clampNum(+o.th, 8, 19);
+    if (o.builders) BUILDERS = clampNum(+o.builders, 2, 6);
+    PROG_MODE = true; saveProg(); refreshAll();
+    note('<b>已恢复进度文件</b>：TH' + TH + ' · ' + Object.keys(PROG).length + ' 项等级 · ' + BUILDERS + ' 工人');
+    return;
+  }
+  if (!o || !Array.isArray(o.buildings)){
+    note('这不是游戏导出的村庄 JSON（缺少 buildings 字段）。<br>游戏内：<b>设置 → 更多设置 → 导出数据</b>，把生成的文件拖进本页面即可。', true);
+    return;
+  }
+  const thRec = o.buildings.find(b => b.data === 1000001);
+  const th = thRec ? +thRec.lvl : 0;
+  if (!th || th < 8 || th > 19){
+    note('这个村庄是大本营 TH' + (th || '?') + '；本页数据只覆盖 TH8–TH19。', true);
+    return;
+  }
+  const secs = ['buildings','traps','units','spells','heroes','pets','equipment'];
+  const eff = {}, dist = {}, unknown = [];
+  let upgrading = 0;
+  for (const sec of secs){
+    for (const e of (o[sec] || [])){
+      const en = ID2EN[e.data];
+      if (!en){ if (!unknown.includes(e.data)) unknown.push(e.data); continue; }
+      const base = +e.lvl || 0;
+      const done = base + (e.timer ? 1 : 0);
+      if (e.timer) upgrading += (e.cnt || 1);
+      const m = dist[en] || (dist[en] = new Map());
+      m.set(done, (m.get(done) || 0) + (e.cnt || 1));
+      if (!(en in eff) || done < eff[en]) eff[en] = done;
+    }
+  }
+  const NG = {}, diffs = [];
+  let filled = 0;
+  for (const en in eff){
+    const it = D.items.find(x => x.en === en);
+    if (!it) continue;
+    const mx = maxLvAt(it, th);
+    if (!mx) continue;
+    const v = Math.min(eff[en], mx);
+    NG[en] = v; filled++;
+    const m = dist[en];
+    if (m && m.size > 1){
+      const arr = [...m.entries()].sort((a,b)=>a[0]-b[0]).map(([lv,c])=>lv+'级×'+c).join('、');
+      diffs.push(it.cn + '（' + arr + '）按最低等级 ' + v + ' 填');
+    }
+  }
+  let builders = 0;
+  for (const e of (o.buildings || [])) if (e.data === 1000015 || e.data === 1000064) builders += (e.cnt || 1);
+  builders = builders ? clampNum(builders, 2, 6) : 4;
+  PROG = NG; TH = th; BUILDERS = builders; PROG_MODE = true; saveProg(); refreshAll();
+  let msg = '<b>已导入</b> ' + (o.tag ? o.tag + ' · ' : '') + 'TH' + th + ' · ' + filled + ' 个项目已填入（其中 ' + upgrading + ' 个正在升级，已按完成后 +1 级算）· ' + builders + ' 工人';
+  if (unknown.length) msg += '<br><span class="dim">' + unknown.length + ' 个数据 ID 本页未收录，已跳过：' + unknown.slice(0, 8).join('、') + '</span>';
+  if (diffs.length) msg += '<br><span class="dim">同种建筑等级不一，按最低等级保守估算：' + diffs.slice(0, 6).join('；') + (diffs.length > 6 ? ' 等 ' + diffs.length + ' 项' : '') + '</span>';
+  note(msg);
+}
+function exportProg(){
+  const data = { format:'coc-progress', version:1, exportedAt:new Date().toISOString(), th:TH, builders:BUILDERS, lv:PROG };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'coc-progress-TH' + TH + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+}
+function bindImport(){
+  document.getElementById('btnImport').onclick = ()=> document.getElementById('fileIn').click();
+  document.getElementById('fileIn').onchange = e=>{ const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; };
+  document.getElementById('btnExport').onclick = exportProg;
+  document.addEventListener('dragover', e=> e.preventDefault());
+  document.addEventListener('drop', e=>{
+    e.preventDefault();
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) readFile(f);
+  });
+}
+
+/* ---------- 入口 ---------- */
+function render(){
+  if (PROG_MODE) renderProg(); else renderBrowse();
+  if (refocus){
+    const el = document.querySelector('input.lv-in[data-en="'+refocus.replace(/"/g,'')+'"]');
+    if (el){ el.focus(); if (el.setSelectionRange){ try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){} } }
+    refocus = null;
+  }
+}
+
 (function(){
   const n = D.items.length;
   const lv = D.items.reduce((a,b)=>a+b.levels.length,0);
@@ -412,7 +701,7 @@ function renderWall(){
 })();
 
 document.getElementById('q').oninput = e=>{ Q = e.target.value.trim(); render(); };
-renderTH(); renderCat(); renderRes(); render();
+bindImport(); renderMode(); renderTH(); renderBuilders(); renderCat(); renderRes(); render();
 </script>
 </body>
 </html>
