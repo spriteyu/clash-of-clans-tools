@@ -181,7 +181,7 @@ padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical;outli
     <b>数值来源</b>：ClashKing 官方解析的客户端静态数据（assets.clashk.ing/static_data），包含每个等级的费用、用时、所需大本营，以及生命值 / 秒伤 / 伤害 / 持续时间 / 范围 / 治疗量等战斗属性；城墙数量取自 Clash of Clans 社区 Wiki 的 NumberAvailable 模板（与游戏内一致）。抓取时间 2026-12-01。<br>
     <b>图片</b>：建筑与陷阱的每一级外观、兵种/英雄/宠物/法术/装备图标、资源图标，均取自 ClashKing 公共资源库；游戏 Logo 取自官方社区 Wiki。<br>
     <b>计算口径</b>：每行代表「升到该等级」的一次升级；小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录累加。<br>
-    <b>我的进度</b>：填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；建筑工人、实验室、英雄大厅三条线并行，取最慢的一条作为完工估算；城墙与英雄装备升级瞬时完成、不占工人。假设同种建筑当前等级一致。<br>
+    <b>我的进度</b>：填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；工期按四条线算：① 工人线（建筑、陷阱、英雄升级都占工人，总工时 ÷ 工人数）；② 实验室（兵种/法术/攻城器械，单线程排队）；③ 宠物小屋（单线程排队，不占工人也不占实验室）；④ 城墙与英雄装备瞬时完成、不占队列；整体完工取最慢的一条。假设同种建筑当前等级一致。<br>
     <b>导入</b>：点「导入 JSON」选文件、把文件拖进页面，或点「粘贴导入」把游戏里复制出来的整段文本直接粘进去（支持 .json / .txt / 无后缀文件，自动去掉 BOM 和 JSON 前后的杂字符）。支持两种内容——① 游戏内导出的村庄数据：自动识别大本营、工人数与各项目当前等级（正在升级的按完成后 +1 级计；同种建筑等级不一致时按最低等级估算，并在顶部列出差异）；② 官方 API 玩家档案（仓库里 <code>tracker/fetch_official.py</code> 生成）：更新大本营、英雄、兵种/宠物/攻城器械、法术、英雄装备的等级；官方 API 不含建筑、陷阱、城墙等级和工人数，这部分保留原填写内容。「导出进度」会把当前填写内容存成 JSON。<br>
     <b>属性</b>：射程原始值 100 = 1 格；攻击间隔 = 攻击速度 / 1000 秒；速度值为游戏内原始值（越大越快）。<br>
     <b>注意</b>：游戏内版本更新频繁，若与游戏实际不符，以游戏内为准。本页仅供规划参考，与 Supercell 无关。
@@ -201,7 +201,8 @@ const RESURI = {}; for (const k in RES_ICON) RESURI[k] = uri(RES_ICON[k]);
 
 const CATS = ['大本营','防御','陷阱','资源','军队','英雄','宠物','兵种','暗黑兵种','攻城器械','法术','暗黑法术','英雄装备','城墙','其他'];
 const UNIT_CATS = ['兵种','暗黑兵种','法术','暗黑法术','攻城器械','宠物','英雄','英雄装备'];
-const LAB_CATS = ['兵种','暗黑兵种','法术','暗黑法术','攻城器械','宠物'];
+const LAB_CATS = ['兵种','暗黑兵种','法术','暗黑法术','攻城器械'];
+const PET_CATS = ['宠物'];
 const HERO_CATS = ['英雄'];
 
 function fmt(n){
@@ -308,23 +309,26 @@ function renderRes(){
 
 /* ---------- 浏览模式 ---------- */
 function renderBrowseSum(rows){
-  let g=0,e=0,d=0,t=0,lab=0,n=0;
+  let g=0,e=0,d=0,t=0,lab=0,pet=0,n=0;
   for (const r of rows){
     const c = r.L.cost * r.cnt;
     if (r.L.res==='金币') g += c;
     else if (r.L.res==='圣水') e += c;
     else if (r.L.res==='暗重油') d += c;
     if (r.L.time) t += r.L.time * r.cnt;
-    if (LAB_CATS.includes(r.it.cat)) lab += (r.L.time||0)*r.cnt;
+    if (PET_CATS.includes(r.it.cat)) pet += (r.L.time||0)*r.cnt;
+    else if (LAB_CATS.includes(r.it.cat)) lab += (r.L.time||0)*r.cnt;
     n++;
   }
+  const wT = Math.max(0, t - lab - pet);
   const card = (k,v,s,ic)=>`<div class="card"><div class="k">${ic||''}${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   let html = '';
   html += card('金币合计', fmt(g), '按可建数量计算', RESURI['金币']?`<img class="i" src="${RESURI['金币']}">`:'');
   html += card('圣水合计', fmt(e), '按可建数量计算', RESURI['圣水']?`<img class="i" src="${RESURI['圣水']}">`:'');
   html += card('暗黑重油合计', fmt(d), '按可建数量计算', RESURI['暗重油']?`<img class="i" src="${RESURI['暗重油']}">`:'');
-  html += card('工人工时', (t/1440).toFixed(1)+' 天', `${BUILDERS} 工人约 ${Math.ceil(t/(1440*BUILDERS))} 天`);
-  html += card('实验室工时', (lab/1440).toFixed(1)+' 天', '研究与升级总时长');
+  html += card('工人线工时', (wT/1440).toFixed(1)+' 天', `含英雄 · ${BUILDERS} 工人约 ${Math.ceil(wT/(1440*BUILDERS))} 天`);
+  html += card('实验室工时', (lab/1440).toFixed(1)+' 天', '单线程总时长');
+  if (pet) html += card('宠物小屋', (pet/1440).toFixed(1)+' 天', '单线程总时长');
   html += card('升级项', n+' 项', MODE==='all'?'全部等级':'当前大本营');
   document.getElementById('sum').innerHTML = html;
 }
@@ -443,24 +447,26 @@ function costMix(r){
   return p.length ? p.join('&nbsp; ') : '—';
 }
 function progTotals(){
-  let g=0,e=0,d=0,w=0,lab=0,hero=0,n=0,items=0;
+  let g=0,e=0,d=0,w=0,lab=0,hero=0,pet=0,n=0,items=0;
   const ore={shiny_ore:0,glowy_ore:0,starry_ore:0};
   for (const it of D.items){
     if (!maxLvAt(it,TH)) continue;
     const r = remain(it, TH);
     g+=r.g; e+=r.e; d+=r.d; n+=r.n;
     for (const k in ore) ore[k]+=r.ore[k];
-    if (LAB_CATS.includes(it.cat)) lab+=r.t;
+    if (PET_CATS.includes(it.cat)) pet+=r.t;
+    else if (LAB_CATS.includes(it.cat)) lab+=r.t;
     else if (HERO_CATS.includes(it.cat)) hero+=r.t;
     else w+=r.t;
     if (r.left) items++;
   }
-  return {g,e,d,w,lab,hero,n,ore,items};
+  return {g,e,d,w,lab,hero,pet,n,ore,items};
 }
 function renderProgSum(){
   const T = progTotals();
-  const dW = T.w/(1440*BUILDERS), dL = T.lab/1440, dH = T.hero/1440;
-  const eta = Math.max(dW, dL, dH);
+  const bT = T.w + T.hero;                                    // 建筑/陷阱 + 英雄，都占工人
+  const dW = bT/(1440*BUILDERS), dL = T.lab/1440, dP = T.pet/1440;  // 工人并行；实验室、宠物小屋各自单线程
+  const eta = Math.max(dW, dL, dP);
   const dt = new Date(Date.now() + eta*86400000);
   const dtxt = (dt.getMonth()+1)+' 月 '+dt.getDate()+' 日';
   const card = (k,v,s,ic)=>`<div class="card"><div class="k">${ic||''}${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
@@ -468,9 +474,9 @@ function renderProgSum(){
   html += card('剩余金币', fmt(T.g), '按当前进度计算', RESURI['金币']?`<img class="i" src="${RESURI['金币']}">`:'');
   html += card('剩余圣水', fmt(T.e), '按当前进度计算', RESURI['圣水']?`<img class="i" src="${RESURI['圣水']}">`:'');
   html += card('剩余暗黑重油', fmt(T.d), '按当前进度计算', RESURI['暗重油']?`<img class="i" src="${RESURI['暗重油']}">`:'');
-  html += card('工人总工时', (T.w/1440).toFixed(1)+' 天', `按 ${BUILDERS} 工人 ≈ ${Math.ceil(dW)} 天`);
-  html += card('实验室', (T.lab/1440).toFixed(1)+' 天', '与工人并行');
-  html += card('英雄大厅', (T.hero/1440).toFixed(1)+' 天', '与工人并行');
+  html += card('工人线工时', (bT/1440).toFixed(1)+' 天', `${BUILDERS} 工人并行 ≈ ${Math.ceil(dW)} 天 · 含英雄 ${(T.hero/1440).toFixed(1)} 天`);
+  html += card('实验室', (T.lab/1440).toFixed(1)+' 天', '单线程 · 与工人并行');
+  html += card('宠物小屋', (T.pet/1440).toFixed(1)+' 天', T.pet ? '单线程 · 不占工人与实验室' : '暂无宠物升级');
   html += card('预计完工', eta ? ('≈ '+Math.ceil(eta)+' 天') : '已满级', eta ? dtxt : '没有待升级项');
   html += card('待升级档数', T.n+' 档', T.items+' 个项目未满');
   document.getElementById('sum').innerHTML = html;
@@ -515,7 +521,7 @@ function renderProg(){
       <table><thead><tr><th>项目</th><th class="l">当前 / 满级</th><th>剩余资源</th><th>剩余时间</th></tr></thead>
       <tbody>${body.join('')}</tbody></table></div>`;
   }
-  html += `<div class="prog-tip">工人、实验室、英雄大厅三条线并行，完工取最慢的一条。城墙与英雄装备升级瞬时完成、不占工人。同种建筑按统一等级估算（你有 4 座加农炮，只有 1 座没升满时，填平均等级会更接近实际）。</div>`;
+  html += `<div class="prog-tip">三条队列并行，完工取最慢的一条：<b>工人线</b>——建筑、陷阱、英雄升级都占工人，共 ${BUILDERS} 个工人并行，总工时 ÷ ${BUILDERS}；<b>实验室</b>——兵种/法术/攻城器械单线程排队（总时长就是剩余天数）；<b>宠物小屋</b>——宠物单线程排队，不占工人也不占实验室。城墙与英雄装备升级瞬时完成、不占任何队列。同种建筑按统一等级估算（你有 4 座加农炮，只有 1 座没升满时，填平均等级会更接近实际）。</div>`;
   document.getElementById('body').innerHTML = html;
   bindRows();
 }
