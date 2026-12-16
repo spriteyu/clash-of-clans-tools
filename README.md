@@ -39,9 +39,28 @@ coc_data/
 tracker/
   gen_ninja.py       生成追踪器页面
   make_demo.py       把真实导出洗成示例档案（压等级、清 tag）
+  fetch_official.py  官方 API 拉取玩家档案 → official_*.json（供数据页导入）
   fetch_icons.py     图标抓取（base64 内联）
   village_demo.json  示例村庄（#DEMO0000，刚升 8 本）
 ```
+
+## 官方 API 导入（可选）
+
+数据页支持导入官方 API 的玩家档案，但**官方 API 只有大本营、英雄、兵种（含宠物、攻城器械）、法术、英雄装备的等级；建筑、陷阱、城墙等级和工人数永远拿不到**——这是 Supercell 接口本身的限制，ClashAlly 之类只输标签的 App 也只能拿到这些。建筑/城墙的完整进度仍需游戏内导出。
+
+纯静态网页没法直接调官方 API（key 绑定 IP 白名单，接口也不返回 CORS 头），所以用本地脚本拉取再拖进页面：
+
+```bash
+# 1. developer.clashofclans.com 注册 → 创建 API Key（IP 白名单填当前公网 IP；
+#    不想绑自己 IP 就填 45.79.218.79 并加 --royale-proxy）→ 复制 JWT
+python tracker/fetch_official.py "#R8RUGRQ08" --token "eyJ..."
+# 也可以先 set COC_API_TOKEN=...，或不传 --token 让脚本提示输入（不回显）
+# 输出 official_R8RUGRQ08.json → 拖进数据页「我的进度」即可
+```
+
+- 只覆盖 API 返回的项目；建筑 / 陷阱 / 城墙 / 工人数保留当前填写内容，要补全再导入游戏内导出文件。
+- 文件名和格式也兼容直接粘贴 `/players/{tag}` 的原始响应 JSON。
+- token 和生成的 `official_*.json` 只在本机使用，后者已加入 `.gitignore`。
 
 ## 用法
 

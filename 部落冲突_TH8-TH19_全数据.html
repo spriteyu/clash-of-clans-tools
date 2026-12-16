@@ -137,7 +137,7 @@ tr.done td:first-child b{color:#7f8da3}
     <button class="chip sm on" data-m="browse">数据表</button>
     <button class="chip sm" data-m="prog">我的进度</button>
     <span style="flex:1"></span>
-    <button class="chip sm" id="btnImport" title="读取游戏内导出的村庄 JSON（也可以把文件直接拖进页面），自动填入等级">导入村庄 JSON</button>
+    <button class="chip sm" id="btnImport" title="读取游戏内导出的村庄 JSON，或官方 API 生成的 official_xxx.json（也可以把文件直接拖进页面）">导入 JSON（村庄 / 官方 API）</button>
     <button class="chip sm" id="btnExport" title="把当前填写的进度存成 JSON，换电脑或备份用">导出进度</button>
     <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
   </div>
@@ -158,7 +158,7 @@ tr.done td:first-child b{color:#7f8da3}
     <b>图片</b>：建筑与陷阱的每一级外观、兵种/英雄/宠物/法术/装备图标、资源图标，均取自 ClashKing 公共资源库；游戏 Logo 取自官方社区 Wiki。<br>
     <b>计算口径</b>：每行代表「升到该等级」的一次升级；小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录累加。<br>
     <b>我的进度</b>：填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；建筑工人、实验室、英雄大厅三条线并行，取最慢的一条作为完工估算；城墙与英雄装备升级瞬时完成、不占工人。假设同种建筑当前等级一致。<br>
-    <b>导入</b>：点「导入村庄 JSON」或把游戏导出的数据文件拖进页面，自动识别大本营、工人数与各项目当前等级（正在升级的按完成后 +1 级计；同种建筑等级不一致时按最低等级估算，并在顶部列出差异）。「导出进度」会把当前填写内容存成 JSON。<br>
+    <b>导入</b>：点「导入 JSON」或把文件拖进页面，支持两种文件——① 游戏内导出的村庄数据：自动识别大本营、工人数与各项目当前等级（正在升级的按完成后 +1 级计；同种建筑等级不一致时按最低等级估算，并在顶部列出差异）；② 官方 API 文件（仓库里 <code>tracker/fetch_official.py</code> 用玩家标签生成）：更新大本营、英雄、兵种/宠物/攻城器械、法术、英雄装备的等级；官方 API 不含建筑、陷阱、城墙等级和工人数，这部分保留原填写内容。「导出进度」会把当前填写内容存成 JSON。<br>
     <b>属性</b>：射程原始值 100 = 1 格；攻击间隔 = 攻击速度 / 1000 秒；速度值为游戏内原始值（越大越快）。<br>
     <b>注意</b>：游戏内版本更新频繁，若与游戏实际不符，以游戏内为准。本页仅供规划参考，与 Supercell 无关。
   </footer>
@@ -572,6 +572,12 @@ function bindRows(){
 /* ---------- 导入 / 导出 ---------- */
 const ID2EN = {};
 for (const it of D.items) if (it.id) ID2EN[it.id] = it.en;
+/* 官方 API 用英文名（如 "P.E.K.K.A"、"L.A.S.S.I"），归一化后忽略大小写/空格/标点再匹配 */
+const EN_BY_NORM = {};
+for (const it of D.items){
+  const k = it.en.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (k && !(k in EN_BY_NORM)) EN_BY_NORM[k] = it.en;
+}
 function clampNum(n, a, b){ return Math.max(a, Math.min(b, n)); }
 
 function note(msg, warn){
@@ -602,6 +608,10 @@ function applyImport(o){
     note('<b>已恢复进度文件</b>：TH' + TH + ' · ' + Object.keys(PROG).length + ' 项等级 · ' + BUILDERS + ' 工人');
     return;
   }
+  /* 官方 API 数据：脚本包装的 coc-official-player，或直接粘贴/下载的 /players/{tag} 原始响应 */
+  const off = (o && o.format === 'coc-official-player' && o.player) ? o.player
+    : (o && o.townHallLevel != null && Array.isArray(o.troops) ? o : null);
+  if (off){ applyOfficial(off); return; }
   if (!o || !Array.isArray(o.buildings)){
     note('这不是游戏导出的村庄 JSON（缺少 buildings 字段）。<br>游戏内：<b>设置 → 更多设置 → 导出数据</b>，把生成的文件拖进本页面即可。', true);
     return;
@@ -649,6 +659,43 @@ function applyImport(o){
   let msg = '<b>已导入</b> ' + (o.tag ? o.tag + ' · ' : '') + 'TH' + th + ' · ' + filled + ' 个项目已填入（其中 ' + upgrading + ' 个正在升级，已按完成后 +1 级算）· ' + builders + ' 工人';
   if (unknown.length) msg += '<br><span class="dim">' + unknown.length + ' 个数据 ID 本页未收录，已跳过：' + unknown.slice(0, 8).join('、') + '</span>';
   if (diffs.length) msg += '<br><span class="dim">同种建筑等级不一，按最低等级保守估算：' + diffs.slice(0, 6).join('；') + (diffs.length > 6 ? ' 等 ' + diffs.length + ' 项' : '') + '</span>';
+  note(msg);
+}
+/* 官方 API 玩家档案（/players/{tag}）：只有大本营、英雄、兵种/宠物/攻城器械、法术、装备，没有建筑/陷阱/城墙和工人数 */
+function applyOfficial(p){
+  const th = +p.townHallLevel || 0;
+  if (!th || th < 8 || th > 19){
+    note('这个玩家是大本营 TH' + (th || '?') + '；本页数据只覆盖 TH8–TH19。', true);
+    return;
+  }
+  const NG = Object.assign({}, PROG);
+  const cnt = {hero:0, troop:0, spell:0, equip:0, pet:0};
+  const skipped = [], seen = new Set();
+  const take = (arr)=>{
+    for (const x of (arr || [])){
+      if (!x || !x.name || seen.has(x.name)) continue;
+      if (x.village && x.village !== 'home') continue;   // 夜世界兵种/英雄不在本页范围
+      seen.add(x.name);
+      const en = EN_BY_NORM[String(x.name).toLowerCase().replace(/[^a-z0-9]/g, '')];
+      const it = en ? D.items.find(v => v.en === en) : null;
+      if (!it || !maxLvAt(it, th)){ skipped.push(x.name); continue; }
+      NG[it.en] = clampNum(Math.round(+x.level || 0), 0, maxLvAt(it, th));
+      if (it.cat === '英雄') cnt.hero++;
+      else if (it.cat === '英雄装备') cnt.equip++;
+      else if (it.cat === '宠物') cnt.pet++;
+      else if (it.cat === '兵种' || it.cat === '暗黑兵种' || it.cat === '攻城器械') cnt.troop++;
+      else cnt.spell++;
+    }
+  };
+  take(p.heroes); take(p.troops); take(p.spells); take(p.heroEquipment);
+  take(p.heroPets || p.pets);
+  TH = th; PROG = NG; PROG_MODE = true; saveProg(); refreshAll();
+  const uniq = [...new Set(skipped)];
+  let msg = '<b>已从官方 API 导入</b> ' + (p.name ? p.name + ' ' : '') + (p.tag ? '（' + p.tag + '）' : '') + ' · TH' + th + '<br>' +
+    '英雄 ' + cnt.hero + ' 项 · 兵种/宠物/攻城器械 ' + (cnt.troop + cnt.pet) + ' 项 · 法术 ' + cnt.spell + ' 项 · 英雄装备 ' + cnt.equip + ' 项，等级已更新。' +
+    '<br><span class="dim">官方 API 不提供建筑、陷阱、城墙等级和工人数，这部分保留原填写内容（工人数仍是 ' + BUILDERS + '）；要补全建筑请再用游戏内「导出数据」的 JSON 导入。' +
+    (uniq.length ? ' 本页未收录或当前大本营尚未解锁的项目已跳过：' + uniq.slice(0, 8).join('、') + (uniq.length > 8 ? ' 等 ' + uniq.length + ' 个' : '') : '') +
+    '</span>';
   note(msg);
 }
 function exportProg(){

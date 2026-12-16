@@ -20,3 +20,7 @@ _w.bin
 *.png
 __pycache__/
 *.pyc
+
+# 官方 API 拉取的个人数据
+tracker/official_*.json
+official_*.json
