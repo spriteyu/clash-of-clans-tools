@@ -40,7 +40,7 @@ for it in D['items']:
     })
 
 out = {
-    'meta': {'th_min': 8, 'th_max': 19, 'built': '2026-12-01'},
+    'meta': {'th_min': 9, 'th_max': 19, 'built': '2026-12-01'},
     'items': items,
     'wallcount': D['wallcount'],
     'logo': LOGO,
