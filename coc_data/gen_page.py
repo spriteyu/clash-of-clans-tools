@@ -73,6 +73,13 @@ tbody td:first-child{text-align:left;padding-left:14px}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:#1e2735}
 tbody tr:last-child td{border-bottom:none}
+/* 定宽列 + 竖向分隔线：同一页面各分类表列位一致，表头与内容对齐 */
+.tbl-wrap{overflow-x:auto}
+table.vt{table-layout:fixed;min-width:980px}
+.vt th+th,.vt td+td{border-left:1px solid #303d53}
+thead th.c{text-align:center}
+tbody td.c{text-align:center}
+tbody td.l{text-align:left}
 .nm{display:flex;align-items:center;gap:9px}
 .nm img{width:32px;height:32px;object-fit:contain;flex:none;padding:2px;border-radius:8px;
 background:linear-gradient(180deg,#2b3648,#1b2331);box-shadow:inset 0 0 0 1px #36435a55}
@@ -113,7 +120,7 @@ footer b{color:#8794a8}
 padding:3px 6px;font-size:13px;text-align:center;outline:none;font-variant-numeric:tabular-nums}
 .lv-in:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,185,66,.15)}
 .lv-in.done{border-color:#2c6b4b;color:#3ecf8e}
-.inpw{display:flex;align-items:center;gap:5px;justify-content:flex-end}
+.inpw{display:flex;align-items:center;gap:5px;justify-content:center}
 .dim{color:var(--dim);font-size:12px}
 tr.done td:first-child b{color:#7f8da3}
 .stat-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
@@ -594,17 +601,18 @@ function renderProg(){
       if (r.left) left++;
       body.push(`<tr data-k="${it.en}" class="${r.left?'':'done'}">
         <td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}</b><i>${it.en}</i></div></div></td>
-        <td><div class="inpw"><input class="lv-in ${r.left?'':'done'}" type="number" inputmode="numeric" data-en="${it.en}" min="0" max="${maxLv}" value="${cur}"><span class="dim">/ ${maxLv}</span></div></td>
+        <td class="c"><div class="inpw"><input class="lv-in ${r.left?'':'done'}" type="number" inputmode="numeric" data-en="${it.en}" min="0" max="${maxLv}" value="${cur}"><span class="dim">/ ${maxLv}</span></div></td>
         <td class="cost">${r.left?costMix(r):'<span class="dim">已满</span>'}</td>
         <td class="rt">${r.left?fmtT(r.t):'<span class="dim">—</span>'}</td>
       </tr>`);
     }
     const money = [['金币',sg],['圣水',se],['暗重油',sd]].filter(x=>x[1]>0)
       .map(x=>`${RESURI[x[0]]?`<img class="g-ico" src="${RESURI[x[0]]}">`:''}${fmt(x[1])}`).join(' ' + ' / ') || '—';
-    body.push(`<tr class="sub"><td>${cat} 小计</td><td>${left} 项未满</td><td>${money}</td><td>${fmtT(st)}</td></tr>`);
+    body.push(`<tr class="sub"><td>${cat} 小计</td><td class="c">${left} 项未满</td><td>${money}</td><td>${fmtT(st)}</td></tr>`);
     html += `<div class="sec"><div class="sec-h"><h2>${cat}</h2><span>${list.length} 项</span></div>
-      <table><thead><tr><th>项目</th><th class="l">当前 / 满级</th><th>剩余资源</th><th>剩余时间</th></tr></thead>
-      <tbody>${body.join('')}</tbody></table></div>`;
+      <div class="tbl-wrap"><table class="vt"><colgroup><col><col style="width:172px"><col style="width:180px"><col style="width:146px"></colgroup>
+      <thead><tr><th>项目</th><th class="c">当前 / 满级</th><th>剩余资源</th><th>剩余时间</th></tr></thead>
+      <tbody>${body.join('')}</tbody></table></div></div>`;
   }
   html += `<div class="prog-tip">三条队列并行，完工取最慢的一条：<b>工人线</b>——建筑、陷阱、英雄升级都占工人，共 ${BUILDERS} 个工人并行，总工时 ÷ ${BUILDERS}；<b>实验室</b>——兵种/法术/攻城器械单线程排队（总时长就是剩余天数）；<b>宠物小屋</b>——宠物单线程排队，不占工人也不占实验室。城墙与英雄装备升级瞬时完成、不占任何队列。同种建筑按统一等级估算（你有 4 座加农炮，只有 1 座没升满时，填平均等级会更接近实际）。</div>`;
   document.getElementById('body').innerHTML = html;
@@ -704,19 +712,20 @@ function renderVillage(){
       else stTxt = `可升 <span class="dim">${r.n} 档</span>`;
       body.push(`<tr data-k="${it.en}" class="${r.left?'':'done'}">
         <td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}</b><i>${it.en} · 上限 Lv${mx}</i></div></div></td>
-        <td>${lvTxt}</td>
-        <td>${cnt}</td>
-        <td>${stTxt}</td>
+        <td class="c">${lvTxt}</td>
+        <td class="c">${cnt}</td>
+        <td class="l">${stTxt}</td>
         <td class="cost">${r.left?costMix(r):'<span class="dim">—</span>'}</td>
         <td>${r.left?fmtT(r.t):'<span class="dim">—</span>'}</td>
       </tr>`);
     }
     const money = [['金币',sg],['圣水',se],['暗重油',sd]].filter(x=>x[1]>0)
       .map(x=>`${RESURI[x[0]]?`<img class="g-ico" src="${RESURI[x[0]]}">`:''}${fmt(x[1])}`).join(' / ') || '—';
-    body.push(`<tr class="sub"><td>${cat} 小计</td><td></td><td></td><td>${leftN} 项未满</td><td>${money}</td><td>${fmtT(st)}</td></tr>`);
+    body.push(`<tr class="sub"><td>${cat} 小计</td><td class="c"></td><td class="c"></td><td class="l">${leftN} 项未满</td><td>${money}</td><td>${fmtT(st)}</td></tr>`);
     html += `<div class="sec"><div class="sec-h"><h2>${cat}</h2><span>${list.length} 项</span></div>
-      <table><thead><tr><th>项目</th><th class="l">当前等级</th><th class="l">数量</th><th class="l">状态</th><th>后续还需</th><th>还需时间</th></tr></thead>
-      <tbody>${body.join('')}</tbody></table></div>`;
+      <div class="tbl-wrap"><table class="vt"><colgroup><col><col style="width:190px"><col style="width:74px"><col style="width:190px"><col style="width:170px"><col style="width:130px"></colgroup>
+      <thead><tr><th>项目</th><th class="c">当前等级</th><th class="c">数量</th><th class="l">状态</th><th>后续还需</th><th>还需时间</th></tr></thead>
+      <tbody>${body.join('')}</tbody></table></div></div>`;
   }
   let tail = '';
   if (s.ignored) tail += `<div class="prog-tip">已自动排除<b>建筑大师基地（夜世界）</b>数据 <b>${s.ignored}</b> 项（建筑、陷阱、兵种、英雄），不参与上表、资源合计与工期计算。</div>`;
