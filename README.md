@@ -2,7 +2,7 @@
 
 三个东西：
 
-1. **TH9–TH19 全量数据页** — `部落冲突_TH9-TH19_全数据.html`，单文件、离线可用。173 个可升级项目、2601 条等级数据、712 张游戏原图全部内联。按大本营筛选（TH9 起）、按分类/资源/名称过滤，点任意一行展开逐级明细和各级外观图。
+1. **TH8–TH19 全量数据页** — `部落冲突_TH8-TH19_全数据.html`，单文件、离线可用。173 个可升级项目、2601 条等级数据、712 张游戏原图全部内联。按大本营筛选（TH8 起）、按分类/资源/名称过滤，点任意一行展开逐级明细和各级外观图。
 2. **村庄进度追踪器** — `demo.html`，单文件、离线可用。读取你从游戏内「设置 → 更多设置 → 数据导出」复制的 JSON，算出各建筑的剩余升级、资源缺口、以及按工人/实验室/英雄三条线的完工时间。
 3. **数据流水线** — `coc_data/`，把上面两个页面生成出来。
 
@@ -32,7 +32,7 @@ coc_data/
   build_official.py  ★ 用官方静态数据构建条目 → final_all.json
   fetch_icons_official.py  按官方条目名补齐图标
   build_final.py     汇总 + logo → page_data.json
-  gen_page.py        ★ 生成 TH9–TH19 全数据页
+  gen_page.py        ★ 生成 TH8–TH19 全数据页
   # 以下为早期 Wiki 解析路线（TH8–TH11 表格用）
   core.py / build.py / final.py / generate.py / gen_html.py / xlsxw.py
   fetch.py           抓取抓 Wiki 页面 → raw_main.json
@@ -69,7 +69,7 @@ python tracker/fetch_official.py "#R8RUGRQ08" --token "eyJ..."
 python coc_data/build_official.py
 python coc_data/fetch_icons_official.py   # 首次慢，之后走 icons_store.json 缓存
 python coc_data/build_final.py
-python coc_data/gen_page.py               # → 部落冲突_TH9-TH19_全数据.html
+python coc_data/gen_page.py               # → 部落冲突_TH8-TH19_全数据.html
 
 # 2. 生成自己的追踪器页面（先把导出存成 tracker/village.json）
 python tracker/gen_ninja.py tracker/village.json 我的村庄.html
