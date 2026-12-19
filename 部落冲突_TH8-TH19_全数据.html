@@ -754,11 +754,11 @@ function detailHTML(it){
   const strip = lvs.filter(L=>it.icons[String(L.lv)]).map(L=>
     `<figure><img src="${uri(it.icons[String(L.lv)])}"><figcaption>Lv${L.lv}</figcaption></figure>`).join('');
   const isTHView = (!VILLAGE_MODE) && (PROG_MODE || MODE === 'th');
-  const curLv = PROG_MODE ? curOf(it) : 0;
+  const maxAtTH = maxLvAt(it, TH);
   const vilLvs = VILLAGE_MODE ? snapLvSet(it) : null;
   const rows = lvs.map(L=>{
-    // 数据表：当前大本营可升的等级段；我的进度：当前大本营下还没升到的等级；村庄数据：村里现有的等级
-    const hit = VILLAGE_MODE ? !!(vilLvs && vilLvs[L.lv]) : (isTHView && (PROG_MODE ? (L.lv > curLv && (L.th || 99) <= TH) : L.th === TH));
+    // 数据表：当前大本营可升的等级段；我的进度：当前大本营下的最高等级；村庄数据：村里现有的等级
+    const hit = VILLAGE_MODE ? !!(vilLvs && vilLvs[L.lv]) : (isTHView && (PROG_MODE ? L.lv === maxAtTH : L.th === TH));
     const cur = hit ? ' class="cur"' : '';
     let costTxt;
     if (L.ore){
@@ -774,7 +774,7 @@ function detailHTML(it){
   const head = cols.map(([k,n])=>`<th>${n}</th>`).join('');
   return `${sInfo.length?`<div class="stat-chips">${sInfo.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
     ${strip?`<h4>各级外观</h4><div class="strip">${strip}</div>`:''}
-    <h4>逐级明细${VILLAGE_MODE ? '（金色行为村庄中现有的等级）' : (isTHView ? (PROG_MODE ? '（金色行为当前大本营下还没升到的等级）' : '（金色行为当前大本营可升等级）') : '')}</h4>
+    <h4>逐级明细${VILLAGE_MODE ? '（金色行为村庄中现有的等级）' : (isTHView ? (PROG_MODE ? '（金色行为当前大本营下的最高等级）' : '（金色行为当前大本营可升等级）') : '')}</h4>
     <div class="tbl-scroll"><table class="mini"><thead><tr><th>等级</th><th>所需大本营</th><th>费用</th><th>时间</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
