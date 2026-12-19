@@ -156,12 +156,14 @@ HTML = r"""<!DOCTYPE html>
   <div class="row" id="modeRow"><span class="lab">模式</span>
     <button class="chip sm on" data-m="browse">数据表</button>
     <button class="chip sm" data-m="prog">我的进度</button>
+    <button class="chip sm" data-m="village" title="导入村庄 JSON 后，这里列出该账号主世界全部项目的当前等级；建筑大师基地（夜世界）的数据自动排除，不混淆">村庄数据</button>
     <span style="flex:1"></span>
     <button class="chip sm" id="btnImport" title="读取游戏内导出的村庄 JSON，或官方 API 生成的 official_xxx.json（也可以把文件直接拖进页面）">导入 JSON（村庄 / 官方 API）</button>
     <button class="chip sm" id="btnPaste" title="把游戏里复制的整段导出文本直接粘贴进来，不用先存成文件">粘贴导入</button>
     <button class="chip sm" id="btnExport" title="把当前填写的进度存成 JSON，换电脑或备份用">导出进度</button>
     <input type="file" id="fileIn" style="display:none">
   </div>
+  <div class="row" id="acctRow"><span class="lab">账号</span></div>
   <div class="row" id="thRow"><span class="lab">大本营</span></div>
   <div class="row" id="bldRow"><span class="lab">工人</span></div>
   <div class="row" id="catRow"><span class="lab">分类</span></div>
@@ -190,6 +192,8 @@ HTML = r"""<!DOCTYPE html>
     <b>数值来源</b>：ClashKing 官方解析的客户端静态数据（assets.clashk.ing/static_data），包含每个等级的费用、用时、所需大本营，以及生命值 / 秒伤 / 伤害 / 持续时间 / 范围 / 治疗量等战斗属性；城墙数量取自 Clash of Clans 社区 Wiki 的 NumberAvailable 模板（与游戏内一致）。抓取时间 2026-12-01。<br>
     <b>图片</b>：建筑与陷阱的每一级外观、兵种/英雄/宠物/法术/装备图标、资源图标，均取自 ClashKing 公共资源库；游戏 Logo 取自官方社区 Wiki。<br>
     <b>计算口径</b>：每行代表「升到该等级」的一次升级；小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录累加。<br>
+    <b>多账号</b>：顶部「账号」可添加多个账号，各自独立保存大本营、工人数、各项目等级和导入的村庄数据；点账号标签切换，「导入」只会写入当前选中的账号。<br>
+    <b>村庄数据</b>：导入游戏导出的村庄 JSON 后，这里列出该账号主世界的全部项目——建筑、陷阱、城墙、英雄、兵种、法术、宠物、英雄装备等，显示当前等级（同级合并、混级分行列出）、数量、升级中剩余时间、满级/未满，以及继续升到当前大本营上限还需的资源与时间。<b>建筑大师基地（夜世界）</b>的建筑、陷阱、兵种、英雄（JSON 里的 buildings2 / traps2 / units2 / heroes2 等）会被自动排除，不进入本页，也不参与进度计算。<br>
     <b>我的进度</b>：填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；工期按四条线算：① 工人线（建筑、陷阱、英雄升级都占工人，总工时 ÷ 工人数）；② 实验室（兵种/法术/攻城器械，单线程排队）；③ 宠物小屋（单线程排队，不占工人也不占实验室）；④ 城墙与英雄装备瞬时完成、不占队列；整体完工取最慢的一条。假设同种建筑当前等级一致。<br>
     <b>导入</b>：点「导入 JSON」选文件、把文件拖进页面，或点「粘贴导入」把游戏里复制出来的整段文本直接粘进去（支持 .json / .txt / 无后缀文件，自动去掉 BOM 和 JSON 前后的杂字符）。支持两种内容——① 游戏内导出的村庄数据：自动识别大本营、工人数与各项目当前等级（正在升级的按完成后 +1 级计；同种建筑等级不一致时按最低等级估算，并在顶部列出差异）；② 官方 API 玩家档案（仓库里 <code>tracker/fetch_official.py</code> 生成）：更新大本营、英雄、兵种/宠物/攻城器械、法术、英雄装备的等级；官方 API 不含建筑、陷阱、城墙等级和工人数，这部分保留原填写内容。「导出进度」会把当前填写内容存成 JSON。<br>
     <b>属性</b>：射程原始值 100 = 1 格；攻击间隔 = 攻击速度 / 1000 秒；速度值为游戏内原始值（越大越快）。<br>
@@ -232,13 +236,45 @@ function fmtT(m){
   return s.trim() || '0 分';
 }
 
-let TH = 8, MODE = 'th', CAT = '全部', RESF = '全部', Q = '', PROG_MODE = false;
-let BUILDERS = 4, PROG = {}, refocus = null, deb = null;
-try {
-  const s = JSON.parse(localStorage.getItem('coc_prog_v1') || 'null');
-  if (s){ BUILDERS = Math.min(6, Math.max(2, s.builders || 4)); PROG = s.lv || {}; }
-} catch(e){}
-function saveProg(){ try { localStorage.setItem('coc_prog_v1', JSON.stringify({builders:BUILDERS, lv:PROG})); } catch(e){} }
+let TH = 8, MODE = 'th', CAT = '全部', RESF = '全部', Q = '', PROG_MODE = false, VILLAGE_MODE = false;
+let BUILDERS = 4, PROG = {}, SNAP = null, refocus = null, deb = null;
+
+/* ---------- 多账号：每个账号独立保存 大本营、工人数、各项目等级、导入的村庄快照 ---------- */
+let ACCTS = [], ACT = 0;
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function acct(){ return ACCTS[ACT] || ACCTS[0]; }
+function persistAccts(){ try { localStorage.setItem('coc_accts_v2', JSON.stringify({act:ACT, list:ACCTS})); } catch(e){} }
+function syncAcct(){ const a = ACCTS[ACT]; if (!a) return; a.th = TH; a.builders = BUILDERS; a.prog = PROG; a.snap = SNAP; }
+function applyAcct(){
+  const a = acct(); if (!a) return;
+  TH = a.th || 8; BUILDERS = Math.min(6, Math.max(2, a.builders || 4));
+  PROG = a.prog || {}; SNAP = a.snap || null;
+}
+function saveProg(){ syncAcct(); persistAccts(); }
+function switchAcct(i){
+  if (i === ACT || !ACCTS[i]) return;
+  syncAcct(); ACT = i; applyAcct(); persistAccts();
+  note('<b>已切换到「' + esc(acct().name) + '」</b>：TH' + TH + ' · ' + BUILDERS + ' 工人 · ' + Object.keys(PROG).length + ' 项已填' + (SNAP ? ' · 已导入村庄数据（' + (SNAP.tag || '无标签') + '）' : ' · 还没导入村庄数据'));
+  refreshAll();
+}
+(function initAccts(){
+  try {
+    const s = JSON.parse(localStorage.getItem('coc_accts_v2') || 'null');
+    if (s && Array.isArray(s.list) && s.list.length){
+      ACCTS = s.list; ACT = Math.min(s.list.length - 1, Math.max(0, +s.act || 0));
+    }
+  } catch(e){}
+  if (!ACCTS.length){
+    let builders = 4, lv = {};
+    try {
+      const old = JSON.parse(localStorage.getItem('coc_prog_v1') || 'null');
+      if (old){ builders = Math.min(6, Math.max(2, old.builders || 4)); lv = old.lv || {}; }
+    } catch(e){}
+    ACCTS = [{ id: 1, name: '账号 1', th: 8, builders, prog: lv, snap: null }];
+    ACT = 0;
+  }
+  applyAcct();
+})();
 
 /* ---------- 通用 ---------- */
 function pickIcon(it, lv){
@@ -257,18 +293,24 @@ function curOf(it){ const n = parseInt(PROG[it.en], 10); return isNaN(n) ? 0 : n
 
 /* ---------- 控件 ---------- */
 function applyModeUI(){
+  const noRes = PROG_MODE || VILLAGE_MODE;
   document.getElementById('bldRow').classList.toggle('hide', !PROG_MODE);
-  document.getElementById('resChips').classList.toggle('hide', PROG_MODE);
-  document.querySelector('#resRow .lab').classList.toggle('hide', PROG_MODE);
+  document.getElementById('resChips').classList.toggle('hide', noRes);
+  document.querySelector('#resRow .lab').classList.toggle('hide', noRes);
+  document.getElementById('resRow').classList.toggle('hide', VILLAGE_MODE);
+  document.getElementById('thRow').classList.toggle('hide', VILLAGE_MODE);
   const rs = document.getElementById('btnReset');
   if (rs) rs.classList.toggle('hide', !PROG_MODE);
 }
 function renderMode(){
   document.querySelectorAll('#modeRow button[data-m]').forEach(b=>{
-    b.classList.toggle('on', (b.dataset.m==='prog') === PROG_MODE);
+    b.classList.toggle('on', b.dataset.m === (VILLAGE_MODE ? 'village' : (PROG_MODE ? 'prog' : 'browse')));
     b.onclick = ()=>{
-      PROG_MODE = b.dataset.m === 'prog';
-      if (PROG_MODE){ RESF = '全部'; MODE = 'th'; }
+      const m = b.dataset.m;
+      PROG_MODE = m === 'prog';
+      VILLAGE_MODE = m === 'village';
+      if (PROG_MODE || VILLAGE_MODE){ MODE = 'th'; }
+      if (PROG_MODE){ RESF = '全部'; }
       renderMode(); applyModeUI(); renderTH(); renderRes(); render();
     };
   });
@@ -283,8 +325,42 @@ function renderTH(){
   box.innerHTML = h;
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     if (b.dataset.th==='all'){ MODE='all'; } else { MODE='th'; TH=+b.dataset.th; }
-    renderTH(); render();
+    syncAcct(); persistAccts(); renderTH(); renderAcct(); render();
   });
+}
+function renderAcct(){
+  const box = document.getElementById('acctRow');
+  let h = '<span class="lab">账号</span>';
+  ACCTS.forEach((a, i)=>{
+    const tip = 'TH' + (a.th || '?') + ' · ' + (a.builders || '?') + ' 工人 · ' + Object.keys(a.prog || {}).length + ' 项已填' + (a.snap ? ' · 已导入村庄 ' + (a.snap.tag || '无标签') : ' · 未导入村庄');
+    h += `<button class="chip sm ${i===ACT?'on':''}" data-i="${i}" title="${esc(tip)}">${esc(a.name)} <span style="opacity:.65;font-weight:400">TH${a.th || '?'}·${a.builders || '?'}工</span></button>`;
+  });
+  h += `<span style="flex:1"></span>`;
+  h += `<button class="chip sm" id="acctAdd" title="添加一个账号：大本营、工人数、进度和导入的村庄数据各自独立保存">＋ 添加账号</button>`;
+  h += `<button class="chip sm" id="acctRename" title="给当前账号改名">改名</button>`;
+  if (ACCTS.length > 1) h += `<button class="chip sm" id="acctDel" title="删除当前账号（进度和导入的村庄数据一起清掉）">删除</button>`;
+  box.innerHTML = h;
+  box.querySelectorAll('button[data-i]').forEach(b=> b.onclick = ()=> switchAcct(+b.dataset.i));
+  const add = document.getElementById('acctAdd');
+  if (add) add.onclick = ()=>{
+    syncAcct();
+    const a = { id: Date.now(), name: '账号 ' + (ACCTS.length + 1), th: TH, builders: BUILDERS, prog: {}, snap: null };
+    ACCTS.push(a); ACT = ACCTS.length - 1; applyAcct(); persistAccts(); refreshAll();
+    note('<b>已新建「' + esc(a.name) + '」</b>：当前 TH' + TH + ' · ' + BUILDERS + ' 工人。把该号的村庄数据导入进来，或切到「我的进度」手动改大本营和工人数。');
+  };
+  const ren = document.getElementById('acctRename');
+  if (ren) ren.onclick = ()=>{
+    const a = acct();
+    const v = (prompt('账号名称（例如：大号 / 8本小号）', a.name) || '').trim();
+    if (!v) return;
+    a.name = v.slice(0, 20); persistAccts(); renderAcct();
+  };
+  const del = document.getElementById('acctDel');
+  if (del) del.onclick = ()=>{
+    const a = acct();
+    if (!confirm('删除账号「' + a.name + '」？它的进度和导入的村庄数据会一起清掉。')) return;
+    syncAcct(); ACCTS.splice(ACT, 1); ACT = Math.max(0, ACT - 1); applyAcct(); persistAccts(); refreshAll();
+  };
 }
 function renderBuilders(){
   const box = document.getElementById('bldRow');
@@ -293,7 +369,7 @@ function renderBuilders(){
   for (let i=2;i<=6;i++) h += `<button class="chip sm ${i===BUILDERS?'on':''}" data-b="${i}" title="${i===6?'5 座工人小屋 + B.O.B 小屋（第 6 个工人）':''}">${i}</button>`;
   h += `<span style="flex:1"></span><button class="chip sm" id="btnReset" title="清空已填等级">清零</button>`;
   box.innerHTML = h;
-  box.querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{ BUILDERS=+b.dataset.b; saveProg(); renderBuilders(); render(); });
+  box.querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{ BUILDERS=+b.dataset.b; syncAcct(); persistAccts(); renderBuilders(); renderAcct(); render(); });
   const rs = document.getElementById('btnReset');
   if (rs) rs.onclick = ()=>{ if (confirm('清空所有已填的当前等级？')){ PROG = {}; saveProg(); render(); } };
 }
@@ -535,6 +611,121 @@ function renderProg(){
   bindRows();
 }
 
+/* ---------- 村庄数据（导入的村庄快照，仅主世界） ---------- */
+function snapLvSet(it){
+  const set = {};
+  if (!SNAP || !SNAP.items) return set;
+  const sp = SNAP.items.find(x => x.en === it.en);
+  if (sp) for (const r of sp.rows) set[r.lv] = 1;
+  return set;
+}
+function snapRemain(it, rows, th){
+  const r = {g:0,e:0,d:0,t:0,n:0,left:0,ore:{shiny_ore:0,glowy_ore:0,starry_ore:0}};
+  for (const row of rows){
+    const cur = row.lv + (row.timer ? 1 : 0), cnt = row.cnt || 1;
+    for (const L of it.levels){
+      if ((L.th||99) > th || L.lv <= cur) continue;
+      r.left++; r.n++;
+      if (L.ore) for (const k in r.ore) if (L.ore[k]) r.ore[k] += L.ore[k]*cnt;
+      const c = (L.cost||0)*cnt;
+      if (L.res==='金币') r.g+=c; else if (L.res==='圣水') r.e+=c; else if (L.res==='暗黑重油') r.d+=c;
+      r.t += (L.time||0)*cnt;
+    }
+  }
+  return r;
+}
+function renderVillage(){
+  const sumEl = document.getElementById('sum'), bodyEl = document.getElementById('body');
+  const s = SNAP;
+  if (!s || !s.items || !s.items.length){
+    sumEl.innerHTML = '';
+    bodyEl.innerHTML = '<div class="empty">当前账号还没有导入村庄数据。<br>点上方「导入 JSON」或「粘贴导入」，把游戏里「设置 → 更多设置 → 导出数据」复制出来的内容导进来。<br><span class="dim">只统计主世界（村庄）数据；建筑大师基地（夜世界）的建筑、陷阱、兵种、英雄会自动排除，不会和村庄混在一起。</span></div>';
+    return;
+  }
+  const all = [];
+  let nItems = 0, nMax = 0, nUp = 0;
+  for (const sp of s.items){
+    const it = D.items.find(x => x.en === sp.en);
+    if (!it) continue;
+    const mx = maxLvAt(it, s.th);
+    if (!mx) continue;
+    all.push({it, sp, r: snapRemain(it, sp.rows, s.th), mx});
+  }
+  for (const x of all){
+    nItems++;
+    if (x.sp.rows.some(q=>q.timer)) nUp++;
+    else if (!x.r.left) nMax++;
+  }
+  const imp = s.importedAt ? new Date(s.importedAt) : null;
+  const impTxt = imp ? (imp.getMonth()+1) + '-' + imp.getDate() + ' ' + String(imp.getHours()).padStart(2,'0') + ':' + String(imp.getMinutes()).padStart(2,'0') + ' 导入' : '';
+  const card = (k,v,sub)=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  let out = '';
+  out += card('大本营', 'TH' + s.th, (s.tag || '无标签') + (impTxt ? ' · ' + impTxt : ''));
+  out += card('工人', s.builders + ' 人', s.builders >= 6 ? '5 座工人小屋 + B.O.B 小屋' : '工人小屋数量');
+  out += card('村庄项目', nItems + ' 项', '主世界建筑 / 陷阱 / 城墙 / 兵种 / 法术 / 英雄等');
+  out += card('升级中', nUp + ' 项', nUp ? '剩余时间见各行状态' : '当前没有在建项目');
+  out += card('已满级', nMax + ' 项', '已达到 TH' + s.th + ' 上限');
+  out += card('未满级', (nItems - nMax) + ' 项', '含升级中的项目');
+  out += card('夜世界已排除', (s.ignored || 0) + ' 项', '建筑大师基地数据不计入');
+  sumEl.innerHTML = out;
+
+  const cats = new Map();
+  for (const x of all){
+    const it = x.it;
+    if (CAT !== '全部' && it.cat !== CAT) continue;
+    if (Q && !(it.cn.includes(Q) || it.en.toLowerCase().includes(Q.toLowerCase()))) continue;
+    if (!cats.has(it.cat)) cats.set(it.cat, []);
+    cats.get(it.cat).push(x);
+  }
+  if (!cats.size){
+    bodyEl.innerHTML = '<div class="empty">这个筛选条件下没有项目</div>';
+    return;
+  }
+  let html = '';
+  for (const cat of CATS){
+    if (!cats.has(cat)) continue;
+    const list = cats.get(cat);
+    const body = [];
+    let sg=0,se=0,sd=0,st=0,leftN=0;
+    for (const {it, sp, r, mx} of list){
+      sg+=r.g; se+=r.e; sd+=r.d; st+=r.t;
+      if (r.left) leftN++;
+      const rows = sp.rows.slice().sort((a,b)=>a.lv-b.lv);
+      const ic = pickIcon(it, Math.max(...rows.map(q=>q.lv)));
+      const cnt = rows.reduce((a,q)=>a+(q.cnt||1),0);
+      const multi = sp.rows.length > 1;
+      const lvTxt = rows.map(q=>`Lv${q.lv}${q.timer?`<span class="bdg up">→Lv${q.lv+1}</span>`:''}${multi?` ×${q.cnt||1}`:''}`).join('，');
+      const ups = rows.filter(q=>q.timer);
+      let stTxt;
+      if (ups.length){
+        const mn = Math.min(...ups.map(q=>q.timer));
+        stTxt = `<span class="bdg up">升级中</span>${ups.length>1?' '+ups.length+' 项 ·':''} 剩 ${fmtT(mn/60)}`;
+      } else if (!r.left) stTxt = '<span class="bdg new">已满级</span>';
+      else stTxt = `可升 <span class="dim">${r.n} 档</span>`;
+      body.push(`<tr data-k="${it.en}" class="${r.left?'':'done'}">
+        <td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}</b><i>${it.en} · 上限 Lv${mx}</i></div></div></td>
+        <td>${lvTxt}</td>
+        <td>${cnt}</td>
+        <td>${stTxt}</td>
+        <td class="cost">${r.left?costMix(r):'<span class="dim">—</span>'}</td>
+        <td>${r.left?fmtT(r.t):'<span class="dim">—</span>'}</td>
+      </tr>`);
+    }
+    const money = [['金币',sg],['圣水',se],['暗重油',sd]].filter(x=>x[1]>0)
+      .map(x=>`${RESURI[x[0]]?`<img class="g-ico" src="${RESURI[x[0]]}">`:''}${fmt(x[1])}`).join(' / ') || '—';
+    body.push(`<tr class="sub"><td>${cat} 小计</td><td></td><td></td><td>${leftN} 项未满</td><td>${money}</td><td>${fmtT(st)}</td></tr>`);
+    html += `<div class="sec"><div class="sec-h"><h2>${cat}</h2><span>${list.length} 项</span></div>
+      <table><thead><tr><th>项目</th><th class="l">当前等级</th><th class="l">数量</th><th class="l">状态</th><th>后续还需</th><th>还需时间</th></tr></thead>
+      <tbody>${body.join('')}</tbody></table></div>`;
+  }
+  let tail = '';
+  if (s.ignored) tail += `<div class="prog-tip">已自动排除<b>建筑大师基地（夜世界）</b>数据 <b>${s.ignored}</b> 项（建筑、陷阱、兵种、英雄），不参与上表、资源合计与工期计算。</div>`;
+  if (s.unknown && s.unknown.length) tail += `<div class="prog-tip">未收录、已跳过的数据 ID：${s.unknown.slice(0, 12).join('、')}${s.unknown.length>12?' 等 '+s.unknown.length+' 个':''}</div>`;
+  tail += `<div class="prog-tip">「后续还需」= 该等级继续升到 TH${s.th} 上限的花费与用时，按数量相乘；同种项目混级时逐档分别累加。升级中的项目按完成后等级（+1）继续算。点任意一行可展开逐级明细和各级外观。</div>`;
+  bodyEl.innerHTML = html + tail;
+  bindRows();
+}
+
 /* ---------- 明细 ---------- */
 const STAT_DEFS = [['hp','生命值'],['dps','秒伤'],['dmg','伤害'],['dur','持续'],['rad','范围'],['heal','治疗']];
 
@@ -560,11 +751,12 @@ function detailHTML(it){
   const cols = STAT_DEFS.filter(([k])=>lvs.some(L=>L[k]!=null));
   const strip = lvs.filter(L=>it.icons[String(L.lv)]).map(L=>
     `<figure><img src="${uri(it.icons[String(L.lv)])}"><figcaption>Lv${L.lv}</figcaption></figure>`).join('');
-  const isTHView = PROG_MODE || MODE === 'th';
+  const isTHView = (!VILLAGE_MODE) && (PROG_MODE || MODE === 'th');
   const curLv = PROG_MODE ? curOf(it) : 0;
+  const vilLvs = VILLAGE_MODE ? snapLvSet(it) : null;
   const rows = lvs.map(L=>{
-    // 数据表：当前大本营可升的等级段（th === 当前大本营）；我的进度：当前大本营下还没升到的等级
-    const hit = isTHView && (PROG_MODE ? (L.lv > curLv && (L.th || 99) <= TH) : L.th === TH);
+    // 数据表：当前大本营可升的等级段；我的进度：当前大本营下还没升到的等级；村庄数据：村里现有的等级
+    const hit = VILLAGE_MODE ? !!(vilLvs && vilLvs[L.lv]) : (isTHView && (PROG_MODE ? (L.lv > curLv && (L.th || 99) <= TH) : L.th === TH));
     const cur = hit ? ' class="cur"' : '';
     let costTxt;
     if (L.ore){
@@ -580,12 +772,12 @@ function detailHTML(it){
   const head = cols.map(([k,n])=>`<th>${n}</th>`).join('');
   return `${sInfo.length?`<div class="stat-chips">${sInfo.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
     ${strip?`<h4>各级外观</h4><div class="strip">${strip}</div>`:''}
-    <h4>逐级明细${isTHView ? (PROG_MODE ? '（金色行为当前大本营下还没升到的等级）' : '（金色行为当前大本营可升等级）') : ''}</h4>
+    <h4>逐级明细${VILLAGE_MODE ? '（金色行为村庄中现有的等级）' : (isTHView ? (PROG_MODE ? '（金色行为当前大本营下还没升到的等级）' : '（金色行为当前大本营可升等级）') : '')}</h4>
     <div class="tbl-scroll"><table class="mini"><thead><tr><th>等级</th><th>所需大本营</th><th>费用</th><th>时间</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function bindRows(){
-  const span = PROG_MODE ? 4 : 7;
+  const span = PROG_MODE ? 4 : (VILLAGE_MODE ? 6 : 7);
   document.querySelectorAll('tr[data-k]').forEach(tr=>{
     tr.onclick = (e)=>{
       if (e.target.closest('input')) return;
@@ -654,15 +846,17 @@ function readFile(f){
   r.readAsText(f, 'utf-8');
 }
 function refreshAll(){
-  renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderCat(); renderRes(); render();
+  renderAcct(); renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderCat(); renderRes(); render();
 }
 function applyImport(o){
   if (o && o.format === 'coc-progress' && o.lv){
     PROG = o.lv || {};
     if (o.th) TH = clampNum(+o.th, 8, 19);
     if (o.builders) BUILDERS = clampNum(+o.builders, 2, 6);
-    PROG_MODE = true; saveProg(); refreshAll();
-    note('<b>已恢复进度文件</b>：TH' + TH + ' · ' + Object.keys(PROG).length + ' 项等级 · ' + BUILDERS + ' 工人');
+    if (o.account) acct().name = String(o.account).slice(0, 20);
+    PROG_MODE = true; VILLAGE_MODE = false;
+    saveProg(); refreshAll();
+    note('<b>已恢复进度文件</b>到「' + esc(acct().name) + '」：TH' + TH + ' · ' + Object.keys(PROG).length + ' 项等级 · ' + BUILDERS + ' 工人');
     return;
   }
   /* 官方 API 数据：脚本包装的 coc-official-player，或直接粘贴/下载的 /players/{tag} 原始响应 */
@@ -682,8 +876,9 @@ function applyImport(o){
     note('这个村庄是大本营 TH' + (th || '?') + '；本页数据只覆盖 TH8–TH19。', true);
     return;
   }
-  const secs = ['buildings','traps','units','spells','heroes','pets','equipment'];
-  const eff = {}, dist = {}, unknown = [];
+  // 只读取主世界（村庄）的分区；buildings2 / traps2 / units2 / heroes2 等是建筑大师基地（夜世界），单独计数后排除
+  const secs = ['buildings','traps','units','siege_machines','spells','heroes','pets','equipment'];
+  const eff = {}, dist = {}, unknown = [], snapMap = new Map();
   let upgrading = 0;
   for (const sec of secs){
     for (const e of (o[sec] || [])){
@@ -695,7 +890,15 @@ function applyImport(o){
       const m = dist[en] || (dist[en] = new Map());
       m.set(done, (m.get(done) || 0) + (e.cnt || 1));
       if (!(en in eff) || done < eff[en]) eff[en] = done;
+      let lm = snapMap.get(en); if (!lm) snapMap.set(en, lm = new Map());
+      const prev = lm.get(base);
+      if (prev){ prev.cnt += (e.cnt || 1); if (e.timer && !prev.timer) prev.timer = e.timer; }
+      else lm.set(base, { lv: base, cnt: (e.cnt || 1), timer: e.timer || 0 });
     }
+  }
+  let ignored = 0;
+  for (const k of ['buildings2','traps2','units2','heroes2','pets2','siege_machines2']){
+    for (const e of (o[k] || [])) ignored += (e.cnt || 1);
   }
   const NG = {}, diffs = [];
   let filled = 0;
@@ -715,10 +918,19 @@ function applyImport(o){
   let builders = 0;
   for (const e of (o.buildings || [])) if (e.data === 1000015 || e.data === 1000064) builders += (e.cnt || 1);
   builders = builders ? clampNum(builders, 2, 6) : 4;
-  PROG = NG; TH = th; BUILDERS = builders; PROG_MODE = true; saveProg(); refreshAll();
-  let msg = '<b>已导入</b> ' + (o.tag ? o.tag + ' · ' : '') + 'TH' + th + ' · ' + filled + ' 个项目已填入（其中 ' + upgrading + ' 个正在升级，已按完成后 +1 级算）· ' + builders + ' 工人';
+  const snap = {
+    tag: o.tag || '', importedAt: Date.now(), th, builders, ignored,
+    unknown: unknown.slice(0, 30),
+    items: [...snapMap.entries()].map(([en, lm]) => ({ en, rows: [...lm.values()] }))
+  };
+  PROG = NG; TH = th; BUILDERS = builders; SNAP = snap;
+  PROG_MODE = false; VILLAGE_MODE = true;
+  saveProg(); refreshAll();
+  let msg = '<b>已导入到「' + esc(acct().name) + '」</b>：' + (o.tag ? o.tag + ' · ' : '') + 'TH' + th + ' · ' + filled + ' 个项目已填入（其中 ' + upgrading + ' 个正在升级，已按完成后 +1 级算）· ' + builders + ' 工人';
+  msg += '<br>已切到「<b>村庄数据</b>」列出该号全部主世界项目；切「我的进度」可看剩余资源和工期。';
+  if (ignored) msg += '<br><span class="dim">建筑大师基地（夜世界）数据 ' + ignored + ' 项已排除，不参与统计，也不和村庄混在一起。</span>';
   if (unknown.length) msg += '<br><span class="dim">' + unknown.length + ' 个数据 ID 本页未收录，已跳过：' + unknown.slice(0, 8).join('、') + '</span>';
-  if (diffs.length) msg += '<br><span class="dim">同种建筑等级不一，按最低等级保守估算：' + diffs.slice(0, 6).join('；') + (diffs.length > 6 ? ' 等 ' + diffs.length + ' 项' : '') + '</span>';
+  if (diffs.length) msg += '<br><span class="dim">同种项目等级不一：已在「村庄数据」逐项列明；「我的进度」按最低等级保守估算：' + diffs.slice(0, 6).join('；') + (diffs.length > 6 ? ' 等 ' + diffs.length + ' 项' : '') + '</span>';
   note(msg);
 }
 /* 官方 API 玩家档案（/players/{tag}）：只有大本营、英雄、兵种/宠物/攻城器械、法术、装备，没有建筑/陷阱/城墙和工人数 */
@@ -749,7 +961,7 @@ function applyOfficial(p){
   };
   take(p.heroes); take(p.troops); take(p.spells); take(p.heroEquipment);
   take(p.heroPets || p.pets);
-  TH = th; PROG = NG; PROG_MODE = true; saveProg(); refreshAll();
+  TH = th; PROG = NG; PROG_MODE = true; VILLAGE_MODE = false; saveProg(); refreshAll();
   const uniq = [...new Set(skipped)];
   let msg = '<b>已从官方 API 导入</b> ' + (p.name ? p.name + ' ' : '') + (p.tag ? '（' + p.tag + '）' : '') + ' · TH' + th + '<br>' +
     '英雄 ' + cnt.hero + ' 项 · 兵种/宠物/攻城器械 ' + (cnt.troop + cnt.pet) + ' 项 · 法术 ' + cnt.spell + ' 项 · 英雄装备 ' + cnt.equip + ' 项，等级已更新。' +
@@ -759,11 +971,12 @@ function applyOfficial(p){
   note(msg);
 }
 function exportProg(){
-  const data = { format:'coc-progress', version:1, exportedAt:new Date().toISOString(), th:TH, builders:BUILDERS, lv:PROG };
+  const an = acct().name || '账号';
+  const data = { format:'coc-progress', version:2, account: an, exportedAt:new Date().toISOString(), th:TH, builders:BUILDERS, lv:PROG };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'coc-progress-TH' + TH + '.json';
+  a.download = 'coc-progress-' + an.replace(/[\\/:*?"<>|\s]+/g, '_') + '-TH' + TH + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
 }
@@ -804,7 +1017,9 @@ function bindImport(){
 
 /* ---------- 入口 ---------- */
 function render(){
-  if (PROG_MODE) renderProg(); else renderBrowse();
+  if (VILLAGE_MODE) renderVillage();
+  else if (PROG_MODE) renderProg();
+  else renderBrowse();
   if (refocus){
     const el = document.querySelector('input.lv-in[data-en="'+refocus.replace(/"/g,'')+'"]');
     if (el){ el.focus(); if (el.setSelectionRange){ try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){} } }
@@ -822,7 +1037,7 @@ function render(){
 })();
 
 document.getElementById('q').oninput = e=>{ Q = e.target.value.trim(); render(); };
-bindImport(); renderMode(); renderTH(); renderBuilders(); renderCat(); renderRes(); render();
+bindImport(); renderAcct(); renderMode(); renderTH(); renderBuilders(); renderCat(); renderRes(); render();
 </script>
 </body>
 </html>
