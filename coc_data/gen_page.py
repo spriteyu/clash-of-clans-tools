@@ -75,8 +75,9 @@ tbody tr:hover{background:#1e2735}
 tbody tr:last-child td{border-bottom:none}
 /* 定宽列 + 竖向分隔线：同一页面各分类表列位一致，表头与内容对齐 */
 .tbl-wrap{overflow-x:auto}
-table.vt{table-layout:fixed;min-width:980px}
-.vt th+th,.vt td+td{border-left:1px solid #303d53}
+table.vt{table-layout:fixed;min-width:990px}
+.vt th+th,.vt td+td{border-left:1px solid #36455e}
+.mini th+th,.mini td+td{border-left:1px solid #2e3b50}
 thead th.c{text-align:center}
 tbody td.c{text-align:center}
 tbody td.l{text-align:left}
@@ -486,7 +487,7 @@ function renderBrowse(){
       if (rows.length === 1){
         const r = rows[0];
         trs = `<tr data-k="${it.en}"><td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}${badge}</b><i>${it.en}${hs}</i></div></div></td>
-          <td class="lv">${lvTxt}</td>${cell(r)}<td>${MODE==='all'?'TH'+r.th:cnt}</td>
+          <td class="lv c">${lvTxt}</td>${cell(r)}<td class="c">${MODE==='all'?'TH'+r.th:cnt}</td>
           <td class="cost">${fmt((r.cost||0)*cnt)}</td><td>${fmtT((r.time||0)*cnt)}</td></tr>`;
       } else {
         const isOre = it.cat === '英雄装备';
@@ -495,18 +496,19 @@ function renderBrowse(){
         const mic = isOre ? '' : (RESURI[mr] ? `<img class="g-ico" src="${RESURI[mr]}">` : '');
         const costTxt = isOre ? '<span style="color:#8c9ab0;font-size:12px">矿石 · 见明细</span>' : mic+fmt(mv);
         trs = `<tr data-k="${it.en}"><td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}${badge}</b><i>${it.en}${hs}</i></div></div></td>
-          <td class="lv">${lvTxt}<span style="color:#5f6b7f"> · ${rows.length} 级</span></td>
-          <td class="cost">${costTxt}</td><td>${fmtT(subT)}</td><td>${MODE==='all'?'—':cnt}</td>
+          <td class="lv c">${lvTxt}<span style="color:#5f6b7f"> · ${rows.length} 级</span></td>
+          <td class="cost">${costTxt}</td><td>${fmtT(subT)}</td><td class="c">${MODE==='all'?'—':cnt}</td>
           <td class="cost">${costTxt}</td><td>${fmtT(subT)}</td></tr>`;
       }
       body.push(trs);
     }
     const money = [['金币',sumG],['圣水',sumE],['暗重油',sumD]].filter(x=>x[1]>0)
       .map(x=>`${RESURI[x[0]]?`<img class="g-ico" src="${RESURI[x[0]]}">`:''}${fmt(x[1])}`).join(' / ') || '—';
-    body.push(`<tr class="sub"><td>${cat} 小计</td><td></td><td colspan="2">${fmtT(sumT)}</td><td></td><td>${money}</td><td></td></tr>`);
+    body.push(`<tr class="sub"><td>${cat} 小计</td><td></td><td></td><td>${fmtT(sumT)}</td><td></td><td>${money}</td><td></td></tr>`);
     html += `<div class="sec"><div class="sec-h"><h2>${cat}</h2><span>${list.length} 项</span></div>
-      <table><thead><tr><th>项目</th><th class="l">等级</th><th>费用</th><th>时间</th><th>数量</th><th>小计</th><th>总时间</th></tr></thead>
-      <tbody>${body.join('')}</tbody></table></div>`;
+      <div class="tbl-wrap"><table class="vt"><colgroup><col><col style="width:146px"><col style="width:156px"><col style="width:128px"><col style="width:70px"><col style="width:156px"><col style="width:124px"></colgroup>
+      <thead><tr><th>项目</th><th class="c">等级</th><th>费用</th><th>时间</th><th class="c">数量</th><th>小计</th><th>总时间</th></tr></thead>
+      <tbody>${body.join('')}</tbody></table></div></div>`;
   }
   document.getElementById('body').innerHTML = html;
   bindRows();
