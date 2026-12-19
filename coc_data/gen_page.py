@@ -504,7 +504,7 @@ function renderBrowse(){
     }
     const money = [['金币',sumG],['圣水',sumE],['暗重油',sumD]].filter(x=>x[1]>0)
       .map(x=>`${RESURI[x[0]]?`<img class="g-ico" src="${RESURI[x[0]]}">`:''}${fmt(x[1])}`).join(' / ') || '—';
-    body.push(`<tr class="sub"><td>${cat} 小计</td><td></td><td></td><td>${fmtT(sumT)}</td><td></td><td>${money}</td><td></td></tr>`);
+    body.push(`<tr class="sub"><td>${cat} 小计</td><td></td><td></td><td></td><td></td><td>${money}</td><td>${fmtT(sumT)}</td></tr>`);
     html += `<div class="sec"><div class="sec-h"><h2>${cat}</h2><span>${list.length} 项</span></div>
       <div class="tbl-wrap"><table class="vt"><colgroup><col><col style="width:146px"><col style="width:156px"><col style="width:128px"><col style="width:70px"><col style="width:156px"><col style="width:124px"></colgroup>
       <thead><tr><th>项目</th><th class="c">等级</th><th>费用</th><th>时间</th><th class="c">数量</th><th>小计</th><th>总时间</th></tr></thead>
