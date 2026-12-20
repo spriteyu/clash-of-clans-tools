@@ -630,12 +630,14 @@ function snapLvSet(it){
   return set;
 }
 function snapRemain(it, rows, th){
-  const r = {g:0,e:0,d:0,t:0,n:0,left:0,ore:{shiny_ore:0,glowy_ore:0,starry_ore:0}};
+  const r = {g:0,e:0,d:0,t:0,n:0,nw:0,left:0,ore:{shiny_ore:0,glowy_ore:0,starry_ore:0}};
+  // 大本营的“TH 上限”就是当前大本营本身（游戏数据里 TH9 的 required_townhall=8 表示能从 TH8 升上去，不算 TH8 的满级）
+  const cap = it.cat === '大本营' ? Math.min(th, maxLvAt(it, th)) : maxLvAt(it, th);
   for (const row of rows){
     const cur = row.lv + (row.timer ? 1 : 0), cnt = row.cnt || 1;
     for (const L of it.levels){
-      if ((L.th||99) > th || L.lv <= cur) continue;
-      r.left++; r.n++;
+      if ((L.th||99) > th || L.lv > cap || L.lv <= cur) continue;
+      r.left++; r.n++; r.nw += cnt;
       if (L.ore) for (const k in r.ore) if (L.ore[k]) r.ore[k] += L.ore[k]*cnt;
       const c = (L.cost||0)*cnt;
       if (L.res==='金币') r.g+=c; else if (L.res==='圣水') r.e+=c; else if (L.res==='暗黑重油') r.d+=c;
@@ -653,18 +655,20 @@ function renderVillage(){
     return;
   }
   const all = [];
-  let nItems = 0, nMax = 0, nUp = 0;
+  let nItems = 0, nDone = 0, nLeft = 0, nUp = 0, nUpDone = 0, nRemain = 0;
   for (const sp of s.items){
     const it = D.items.find(x => x.en === sp.en);
     if (!it) continue;
-    const mx = maxLvAt(it, s.th);
+    const mx = it.cat === '大本营' ? Math.min(s.th, maxLvAt(it, s.th)) : maxLvAt(it, s.th);
     if (!mx) continue;
     all.push({it, sp, r: snapRemain(it, sp.rows, s.th), mx});
   }
   for (const x of all){
     nItems++;
-    if (x.sp.rows.some(q=>q.timer)) nUp++;
-    else if (!x.r.left) nMax++;
+    const up = x.sp.rows.some(q=>q.timer);
+    if (up){ nUp++; if (!x.r.left) nUpDone++; }
+    if (!x.r.left) nDone++;
+    else { nLeft++; nRemain += (x.r.nw || 0); }
   }
   const imp = s.importedAt ? new Date(s.importedAt) : null;
   const impTxt = imp ? (imp.getMonth()+1) + '-' + imp.getDate() + ' ' + String(imp.getHours()).padStart(2,'0') + ':' + String(imp.getMinutes()).padStart(2,'0') + ' 导入' : '';
@@ -674,8 +678,9 @@ function renderVillage(){
   out += card('工人', s.builders + ' 人', s.builders >= 6 ? '5 座工人小屋 + B.O.B 小屋' : '工人小屋数量');
   out += card('村庄项目', nItems + ' 项', '主世界建筑 / 陷阱 / 城墙 / 兵种 / 法术 / 英雄等');
   out += card('升级中', nUp + ' 项', nUp ? '剩余时间见各行状态' : '当前没有在建项目');
-  out += card('已满级', nMax + ' 项', '已达到 TH' + s.th + ' 上限');
-  out += card('未满级', (nItems - nMax) + ' 项', '含升级中的项目');
+  out += card('已满级', nDone + ' 项', '已达到 TH' + s.th + ' 上限' + (nUpDone ? '（含 ' + nUpDone + ' 项升级中）' : ''));
+  out += card('未满级', nLeft + ' 项', '还有等级要升的项目（按种类算）');
+  out += card('待升级', nRemain + ' 档', '按数量累计 · 升 1 级减对应数量');
   out += card('夜世界已排除', (s.ignored || 0) + ' 项', '建筑大师基地数据不计入');
   sumEl.innerHTML = out;
 
@@ -709,7 +714,8 @@ function renderVillage(){
       let stTxt;
       if (ups.length){
         const mn = Math.min(...ups.map(q=>q.timer));
-        stTxt = `<span class="bdg up">升级中</span>${ups.length>1?' '+ups.length+' 项 ·':''} 剩 ${fmtT(mn/60)}`;
+        stTxt = `<span class="bdg up">升级中</span>${ups.length>1?' '+ups.length+' 项 ·':''} 剩 ${fmtT(mn/60)}` +
+          (!r.left ? ' <span class="bdg new">完成后满级</span>' : '');
       } else if (!r.left) stTxt = '<span class="bdg new">已满级</span>';
       else stTxt = `可升 <span class="dim">${r.n} 档</span>`;
       body.push(`<tr data-k="${it.en}" class="${r.left?'':'done'}">
