@@ -443,12 +443,14 @@ function renderBrowse(){
       const cnt = all ? 1 : countOf(it, TH);
       const minTh = Math.min(...it.levels.filter(L=>L.th).map(L=>L.th));
       const isNew = minTh === TH && MODE === 'th';
-      let subG=0,subE=0,subD=0,subT=0;
+      /* 单座（单个）费用/时间：同 TH 可升多级时，累加该 TH 下的各级；再 × 数量得小计 */
+      let uG=0,uE=0,uD=0,uT=0;
       for (const L of rows){
-        const c = (L.cost||0) * (all?1:cnt);
-        if (L.res==='金币') subG+=c; else if (L.res==='圣水') subE+=c; else if (L.res==='暗重油') subD+=c;
-        subT += (L.time||0) * (all?1:cnt);
+        const c = (L.cost||0);
+        if (L.res==='金币') uG+=c; else if (L.res==='圣水') uE+=c; else if (L.res==='暗重油') uD+=c;
+        uT += (L.time||0);
       }
+      const subG=uG*cnt, subE=uE*cnt, subD=uD*cnt, subT=uT*cnt;
       sumG+=subG; sumE+=subE; sumD+=subD; sumT+=subT;
       const maxLv = Math.max(...rows.map(r=>r.lv));
       const ic = pickIcon(it, maxLv);
@@ -482,14 +484,15 @@ function renderBrowse(){
           <td class="cost">${fmt((r.cost||0)*cnt)}</td><td>${fmtT((r.time||0)*cnt)}</td></tr>`;
       } else {
         const isOre = it.cat === '英雄装备';
-        const mr = subG>=subE && subG>=subD ? '金币' : (subE>=subD?'圣水':'暗重油');
-        const mv = Math.max(subG,subE,subD);
-        const mic = isOre ? '' : (RESURI[mr] ? `<img class="g-ico" src="${RESURI[mr]}">` : '');
-        const costTxt = isOre ? '<span style="color:#8c9ab0;font-size:12px">矿石 · 见明细</span>' : mic+fmt(mv);
+        const uMax = Math.max(uG,uE,uD);
+        const uMr = uG>=uE && uG>=uD ? '金币' : (uE>=uD?'圣水':'暗重油');
+        const uIc = isOre ? '' : (RESURI[uMr] ? `<img class="g-ico" src="${RESURI[uMr]}">` : '');
+        const costTxt = isOre ? '<span style="color:#8c9ab0;font-size:12px">矿石 · 见明细</span>' : uIc+fmt(uMax);
+        const totTxt = isOre ? '<span style="color:#8c9ab0;font-size:12px">见明细</span>' : uIc+fmt(uMax*(all?1:cnt));
         trs = `<tr data-k="${it.en}"><td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}${badge}</b><i>${it.en}${hs}</i></div></div></td>
           <td class="lv c">${lvTxt}<span style="color:#5f6b7f"> · ${rows.length} 级</span></td>
-          <td class="cost">${costTxt}</td><td>${fmtT(subT)}</td><td class="c">${MODE==='all'?'—':cnt}</td>
-          <td class="cost">${costTxt}</td><td>${fmtT(subT)}</td></tr>`;
+          <td class="cost">${costTxt}</td><td>${fmtT(uT)}</td><td class="c">${MODE==='all'?'—':cnt}</td>
+          <td class="cost">${totTxt}</td><td>${fmtT(subT)}</td></tr>`;
       }
       body.push(trs);
     }
