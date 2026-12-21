@@ -2,10 +2,11 @@
 
 三个东西：
 
-1. **TH8–TH19 全量数据页** — `部落冲突_TH8-TH19_全数据.html`，单文件、离线可用。173 个可升级项目、2601 条等级数据、712 张游戏原图全部内联。按大本营筛选（TH8 起）、按分类/资源/名称过滤，点任意一行展开逐级明细和各级外观图。
-   - 顶部「账号」可添加多个账号（如 TH8 3 工人 / TH9 4 工人），各自独立保存大本营、工人数、各项目等级和导入的村庄数据；导入只写入当前选中账号。
-   - 「村庄数据」列出导入后主世界的全部项目（建筑/陷阱/城墙/英雄/兵种/法术/宠物/装备），同级合并、混级分行，显示升级中剩余时间与后续还需；**建筑大师基地（夜世界）的数据自动排除**，不参与统计和工期。
-   - 「我的进度」按账号计算剩余资源与工期：工人线（建筑+陷阱+英雄）÷ 工人数，实验室与宠物小屋各自单线程，取最慢一条。
+1. **TH8–TH19 + 夜世界 全量数据页** — `部落冲突_TH8-TH19_全数据.html`，单文件、离线可用。主世界 173 个可升级项目 / 2601 条等级数据；建筑大师基地（夜世界）BH1–BH10 共 48 个项目 / 511 条等级数据；1024 张游戏原图全部内联。按大本营筛选（TH8 起 / BH1 起）、按分类/资源/名称过滤，点任意一行展开逐级明细和各级外观图。
+   - 顶栏「世界」切换 **主世界（家乡）** 与 **建筑大师基地（夜世界）**，两套数据、分类、资源、进度完全隔离，互不混淆。
+   - 顶部「账号」可添加多个账号（如 TH8 3 工人 / TH9 4 工人），各自独立保存主世界大本营、工人数、各项目等级、村庄快照，以及夜世界的 BH 等级、夜世界进度和夜世界快照；导入只写入当前选中账号。
+   - 「村庄数据」列出导入后对应世界的全部项目（同级合并、混级分行），显示升级中剩余时间与后续还需。导入游戏导出的 JSON 时，主世界（`buildings` 等）与夜世界（`buildings2 / traps2 / units2 / heroes2`）分别保存，不再把夜世界当作“排除项”。
+   - 「我的进度」按账号计算剩余资源与工期：主世界为工人线（建筑+陷阱+英雄）÷ 工人数、实验室与宠物小屋各自单线程，取最慢一条；夜世界为工人线（建筑+陷阱+英雄，BH6 起 2 个工人：建筑大师 + 奥托；BH1–5 只有 1 个）与星空实验室（兵种单线程），取最慢一条。
 2. **村庄进度追踪器** — `demo.html`，单文件、离线可用。读取你从游戏内「设置 → 更多设置 → 数据导出」复制的 JSON，算出各建筑的剩余升级、资源缺口、以及按工人/实验室/英雄三条线的完工时间。
 3. **数据流水线** — `coc_data/`，把上面两个页面生成出来。
 
@@ -18,7 +19,8 @@
 | 内容 | 来源 |
 |---|---|
 | 费用、用时、所需大本营 | [ClashKing](https://assets.clashk.ing/static_data) 解析的客户端静态数据（`buildings/troops/heroes/pets/spells/traps/equipment.json`），每个等级的 `build_cost` / `build_time` / `required_townhall` 都是原始值 |
-| 城墙数量 | Clash of Clans 社区 Wiki 的 `NumberAvailable` 模板 |
+| 夜世界（BH1–BH10） | 同一份静态数据里 `village: "builderBase"` 的建筑 / 陷阱 / 兵种 / 英雄；数量与城墙数按 `Builder Hall` 各级 `unlocks` 累计 |
+| 城墙数量 | 主世界取自 Clash of Clans 社区 Wiki 的 `NumberAvailable` 模板 |
 | 各等级外观图、图标、资源图标 | ClashKing 资源库 `assets.clashk.ing` |
 | 游戏 Logo | 官方社区 Wiki |
 
@@ -35,7 +37,8 @@ coc_data/
   build_official.py  ★ 用官方静态数据构建条目 → final_all.json
   fetch_icons_official.py  按官方条目名补齐图标
   build_final.py     汇总 + logo → page_data.json
-  gen_page.py        ★ 生成 TH8–TH19 全数据页
+  build_bb.py        ★ 构建夜世界数据集（含图标下载/缓存 bb_icons_store.json）→ bb_data.json
+  gen_page.py        ★ 生成 TH8–TH19 + 夜世界 全数据页
   # 以下为早期 Wiki 解析路线（TH8–TH11 表格用）
   core.py / build.py / final.py / generate.py / gen_html.py / xlsxw.py
   fetch.py           抓取抓 Wiki 页面 → raw_main.json
@@ -72,6 +75,7 @@ python tracker/fetch_official.py "#R8RUGRQ08" --token "eyJ..."
 python coc_data/build_official.py
 python coc_data/fetch_icons_official.py   # 首次慢，之后走 icons_store.json 缓存
 python coc_data/build_final.py
+python coc_data/build_bb.py              # 夜世界：下载/合并图标 → coc_data/bb_data.json
 python coc_data/gen_page.py               # → 部落冲突_TH8-TH19_全数据.html
 
 # 2. 生成自己的追踪器页面（先把导出存成 tracker/village.json）
@@ -92,6 +96,7 @@ cd coc_data && python generate.py && python gen_html.py
 - 英雄装备消耗矿石（闪耀/流光/星辉），不占工人也不占实验室，无等待时间。
 - 工期口径：工人线（建筑、陷阱、英雄升级都占工人，总工时 ÷ 工人数并行）、实验室（兵种/法术/攻城器械，单线程）、宠物小屋（单线程，不占工人也不占实验室）三条队列并行，整体完工取最慢的一条；城墙与英雄装备瞬时完成。
 - 小队兵种（Squad Barracks，最新版本新增系统）暂未收录，其等级 1 的数值与解锁大本营不匹配，待官方稳定后再补。
+- 夜世界：建筑大师大本营的 `required_townhall` 为空，按「升到 LvN 需要 BH(N-1)」对齐主世界口径；`Army Camp`（1 级、0 费用）、`B.O.T.O's Shack` 等一次性建筑仅用于导入识别；`Reinforcement Camp`、`B.O.B Control` 的解锁 BH 以 Builder Hall 的 unlocks 为准。部分兵种/英雄的最高等级在源数据里 `upgrade_cost/upgrade_time` 为 0（显示 —、统计按 0）。工人数：BH1–5 为 1 人，BH6 起 2 人（建筑大师 + 奥托）；兵种在星空实验室单线程升级；城墙与部分即时升级不耗时间。
 
 ## 免责
 
