@@ -209,6 +209,7 @@ HTML = r"""<!DOCTYPE html>
     <b>村庄数据</b>：导入游戏导出的村庄 JSON 后，主世界与夜世界（buildings2 / traps2 / units2 / heroes2）会分别保存——在「主世界」下看家乡，在「建筑大师基地（夜世界）」下看夜世界，两边各自列出当前等级（同级合并、混级分行列出）、数量、升级中剩余时间、满级/未满，以及继续升到当前大本营上限还需的资源与时间，互不混淆。<br>
     <b>我的进度</b>：主世界填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；工期按四条线算：① 工人线（建筑、陷阱、英雄升级都占工人，总工时 ÷ 工人数）；② 实验室（兵种/法术/攻城器械，单线程排队）；③ 宠物小屋（单线程排队，不占工人也不占实验室）；④ 城墙与英雄装备瞬时完成、不占队列；整体完工取最慢的一条。夜世界按两条线：① 工人线（建筑、陷阱、英雄，BH6 起 2 个工人——建筑大师 + 奥托；BH1–5 只有 1 个）；② 星空实验室（兵种，单线程）；城墙与高级各档升级瞬时、不占队列。假设同种建筑当前等级一致。<br>
     <b>导入</b>：点「导入 JSON」选文件、把文件拖进页面，或点「粘贴导入」把游戏里复制出来的整段文本直接粘进去（支持 .json / .txt / 无后缀文件，自动去掉 BOM 和 JSON 前后的杂字符）。支持两种内容——① 游戏内导出的村庄数据：自动识别大本营、工人数与各项目当前等级，同时读入 buildings2 / traps2 / units2 / heroes2 作为夜世界数据（正在升级的按完成后 +1 级计；同种建筑等级不一致时按最低等级估算，并在顶部列出差异）；② 官方 API 玩家档案（仓库里 <code>tracker/fetch_official.py</code> 生成）：更新大本营、英雄、兵种/宠物/攻城器械、法术、英雄装备的等级；官方 API 不含建筑、陷阱、城墙等级和工人数，这部分保留原填写内容。「导出进度」会把当前填写内容（含夜世界）存成 JSON。<br>
+    <b>资源容量/产量</b>：资源类建筑（圣水收集器、金矿、圣水库、金币库、暗黑重油钻井/储存罐、夜世界的圣水收集器/金矿/储水瓶/储金罐/宝石矿井）的行副标题与逐级明细里显示该等级的单座容量与每小时产量（宝石矿井按每天），数值取自 Clash of Clans Fandom Wiki 资源建筑等级表。<br>
     <b>属性</b>：射程原始值 100 = 1 格；攻击间隔 = 攻击速度 / 1000 秒；速度值为游戏内原始值（越大越快）。<br>
     <b>注意</b>：游戏内版本更新频繁，若与游戏实际不符，以游戏内为准。本页仅供规划参考，与 Supercell 无关。
   </footer>
@@ -246,6 +247,12 @@ function fmt(n){
   return n.toLocaleString();
 }
 function fmtNum(n){ return n==null?'—':n.toLocaleString(); }
+function capBits(it, L){
+  const b = [];
+  if (L && L.cap!=null) b.push('容量 '+fmtNum(L.cap));
+  if (L && L.prod!=null) b.push('产量 '+fmtNum(L.prod)+'/'+(it.pu||'时'));
+  return b;
+}
 function fmtT(m){
   if (m==null || m===0) return '—';
   m = Math.round(m);
@@ -520,6 +527,7 @@ function renderBrowse(){
       if (topL.hp!=null) bits.push('生命 '+topL.hp);
       if (topL.dps!=null) bits.push('秒伤 '+topL.dps);
       if (topL.dmg!=null) bits.push('伤害 '+topL.dmg);
+      bits.push(...capBits(it, topL));
       const hs = bits.length ? ' · ' + bits.join(' · ') : '';
       const cell = (r)=>{
         if (r.ore){
@@ -651,10 +659,13 @@ function renderProg(){
       const r = remain(it, CAP);
       const maxLv = r.maxLv, cur = Math.min(curOf(it), maxLv);
       const ic = pickIcon(it, cur || maxLv);
+      const Lstat = cur ? it.levels.find(L=>L.lv === cur) : null;
+      const cbits = capBits(it, Lstat);
+      const hs = cbits.length ? ' · ' + cbits.join(' · ') : '';
       sg+=r.g; se+=r.e; sd+=r.d; st+=r.t; sn+=r.n;
       if (r.left) left++;
       body.push(`<tr data-k="${it.en}" class="${r.left?'':'done'}">
-        <td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}</b><i>${it.en}</i></div></div></td>
+        <td><div class="nm"><img src="${ic}"><div class="t"><b>${it.cn}</b><i>${it.en}${hs}</i></div></div></td>
         <td class="c"><div class="inpw"><input class="lv-in ${r.left?'':'done'}" type="number" inputmode="numeric" data-en="${it.en}" min="0" max="${maxLv}" value="${cur}"><span class="dim">/ ${maxLv}</span></div></td>
         <td class="cost">${r.left?costMix(r):'<span class="dim">已满</span>'}</td>
         <td class="rt">${r.left?fmtT(r.t):'<span class="dim">—</span>'}</td>
@@ -804,7 +815,7 @@ function renderVillage(){
 }
 
 /* ---------- 明细 ---------- */
-const STAT_DEFS = [['hp','生命值'],['dps','秒伤'],['dmg','伤害'],['dur','持续'],['rad','范围'],['heal','治疗']];
+const STAT_DEFS = [['hp','生命值'],['dps','秒伤'],['dmg','伤害'],['dur','持续'],['rad','范围'],['heal','治疗'],['cap','容量'],['prod','产量']];
 
 const TYPE_CN = {Defense:'防御建筑', Army:'军队建筑', Resource:'资源建筑', Wall:'城墙', Worker:'工人小屋', Helper:'助手小屋', 'Town Hall':'大本营', 'BB Builder Hall':'大本营', Common:'普通装备', Epic:'史诗装备'};
 function itemStatic(it){
@@ -844,7 +855,11 @@ function detailHTML(it){
       const ic = RESURI[L.res] ? `<img class="g-ico" src="${RESURI[L.res]}">` : '';
       costTxt = L.cost==null?'—':ic+fmtNum(L.cost);
     }
-    const st = cols.map(([k])=>`<td>${L[k]==null?'—':fmtNum(L[k])}</td>`).join('');
+    const st = cols.map(([k])=>{
+      if (L[k]==null) return '<td>—</td>';
+      if (k==='prod') return `<td>${fmtNum(L[k])}/${it.pu||'时'}</td>`;
+      return `<td>${fmtNum(L[k])}</td>`;
+    }).join('');
     return `<tr${cur}><td>${L.lv}</td><td>${UNIT}${L.th||'—'}</td><td>${costTxt}</td><td>${fmtT(L.time)}</td>${st}</tr>`;
   }).join('');
   const head = cols.map(([k,n])=>`<th>${n}</th>`).join('');
