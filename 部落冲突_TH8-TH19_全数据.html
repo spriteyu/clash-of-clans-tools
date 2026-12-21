@@ -169,6 +169,7 @@ padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical;outli
   <div class="row" id="acctRow"><span class="lab">账号</span></div>
   <div class="row" id="thRow"><span class="lab">大本营</span></div>
   <div class="row" id="bldRow"><span class="lab">工人</span></div>
+  <div class="row" id="potionRow"><span class="lab">药水</span></div>
   <div class="row" id="catRow"><span class="lab">分类</span></div>
   <div class="row" id="resRow"><span class="lab">资源</span><span class="row" id="resChips" style="gap:8px"></span>
     <span style="flex:1"></span>
@@ -197,7 +198,7 @@ padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical;outli
     <b>计算口径</b>：每行代表「升到该等级」的一次升级；小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录累加。夜世界部分兵种/英雄的最高等级在源数据里费用与用时为 0，页面显示为 —、统计时按 0 计。<br>
     <b>多账号</b>：顶部「账号」可添加多个账号，各自独立保存主世界大本营、工人数、各项目等级、导入的村庄快照，以及夜世界的 BH 等级、夜世界进度与夜世界快照；点账号标签切换，「导入」只会写入当前选中的账号。<br>
     <b>村庄数据</b>：导入游戏导出的村庄 JSON 后，主世界与夜世界（buildings2 / traps2 / units2 / heroes2）会分别保存——在「主世界」下看家乡，在「建筑大师基地（夜世界）」下看夜世界，两边各自列出当前等级（同级合并、混级分行列出）、数量、升级中剩余时间、满级/未满，以及继续升到当前大本营上限还需的资源与时间，互不混淆。<br>
-    <b>我的进度</b>：主世界填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；工期按四条线算：① 工人线（建筑、陷阱、英雄升级都占工人，总工时 ÷ 工人数）；② 实验室（兵种/法术/攻城器械，单线程排队）；③ 宠物小屋（单线程排队，不占工人也不占实验室）；④ 城墙与英雄装备瞬时完成、不占队列；整体完工取最慢的一条。夜世界按两条线：① 工人线（建筑、陷阱、英雄，BH6 起 2 个工人——建筑大师 + 奥托；BH1–5 只有 1 个）；② 星空实验室（兵种，单线程）；城墙与高级各档升级瞬时、不占队列。假设同种建筑当前等级一致。<br>
+    <b>我的进度</b>：主世界填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；工期按四条线算：① 工人线（建筑、陷阱、英雄升级都占工人，总工时 ÷ 工人数）；② 实验室（兵种/法术/攻城器械，单线程排队）；③ 宠物小屋（单线程排队，不占工人也不占实验室）；④ 城墙与英雄装备瞬时完成、不占队列；整体完工取最慢的一条。夜世界按两条线：① 工人线（建筑、陷阱、英雄，BH6 起 2 个工人——建筑大师 + 奥托；BH1–5 只有 1 个）；② 星空实验室（兵种，单线程）；城墙与高级各档升级瞬时、不占队列。假设同种建筑当前等级一致。主世界实验室还可在「药水」栏按每周研究药水数量折算（突袭奖章 200 奖章/瓶、每周限 3 瓶；每瓶 24 倍速 1 小时 = 省 23 小时，3 瓶/周约把实验室工期缩短 29%）。<br>
     <b>导入</b>：点「导入 JSON」选文件、把文件拖进页面，或点「粘贴导入」把游戏里复制出来的整段文本直接粘进去（支持 .json / .txt / 无后缀文件，自动去掉 BOM 和 JSON 前后的杂字符）。支持两种内容——① 游戏内导出的村庄数据：自动识别大本营、工人数与各项目当前等级，同时读入 buildings2 / traps2 / units2 / heroes2 作为夜世界数据（正在升级的按完成后 +1 级计；同种建筑等级不一致时按最低等级估算，并在顶部列出差异）；② 官方 API 玩家档案（仓库里 <code>tracker/fetch_official.py</code> 生成）：更新大本营、英雄、兵种/宠物/攻城器械、法术、英雄装备的等级；官方 API 不含建筑、陷阱、城墙等级和工人数，这部分保留原填写内容。「导出进度」会把当前填写内容（含夜世界）存成 JSON。<br>
     <b>资源容量/产量</b>：资源类建筑（圣水收集器、金矿、圣水库、金币库、暗黑重油钻井/储存罐、夜世界的圣水收集器/金矿/储水瓶/储金罐/宝石矿井）的行副标题与逐级明细里显示该等级的单座容量与每小时产量（宝石矿井按每天），数值取自 Clash of Clans Fandom Wiki 资源建筑等级表。<br>
     <b>属性</b>：射程原始值 100 = 1 格；攻击间隔 = 攻击速度 / 1000 秒；速度值为游戏内原始值（越大越快）。<br>
@@ -255,7 +256,7 @@ function fmtT(m){
 }
 
 let TH = 8, MODE = 'th', CAT = '全部', RESF = '全部', Q = '', PROG_MODE = false, VILLAGE_MODE = false;
-let BUILDERS = 4, PROG = {}, SNAP = null, refocus = null, deb = null;
+let BUILDERS = 4, POTIONS = 0, PROG = {}, SNAP = null, refocus = null, deb = null;
 /* 夜世界（建筑大师基地）独立状态：BH 1–10、夜世界进度、夜世界快照 */
 let NIGHT = false, BH = 8, PROGBB = {}, SNAPBB = null;
 
@@ -264,10 +265,11 @@ let ACCTS = [], ACT = 0;
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function acct(){ return ACCTS[ACT] || ACCTS[0]; }
 function persistAccts(){ try { localStorage.setItem('coc_accts_v2', JSON.stringify({act:ACT, list:ACCTS})); } catch(e){} }
-function syncAcct(){ const a = ACCTS[ACT]; if (!a) return; a.th = TH; a.builders = BUILDERS; a.prog = PROG; a.snap = SNAP; a.bh = BH; a.prog2 = PROGBB; a.snap2 = SNAPBB; }
+function syncAcct(){ const a = ACCTS[ACT]; if (!a) return; a.th = TH; a.builders = BUILDERS; a.potions = POTIONS; a.prog = PROG; a.snap = SNAP; a.bh = BH; a.prog2 = PROGBB; a.snap2 = SNAPBB; }
 function applyAcct(){
   const a = acct(); if (!a) return;
   TH = a.th || 8; BUILDERS = Math.min(6, Math.max(2, a.builders || 4));
+  POTIONS = Math.min(3, Math.max(0, Math.round(a.potions || 0)));
   PROG = a.prog || {}; SNAP = a.snap || null;
   BH = Math.min(10, Math.max(1, a.bh || 8)); PROGBB = a.prog2 || {}; SNAPBB = a.snap2 || null;
 }
@@ -323,6 +325,7 @@ function curOf(it){ const n = parseInt(progMap()[it.en], 10); return isNaN(n) ? 
 function applyModeUI(){
   const noRes = PROG_MODE || VILLAGE_MODE;
   document.getElementById('bldRow').classList.toggle('hide', !PROG_MODE || NIGHT);
+  document.getElementById('potionRow').classList.toggle('hide', !PROG_MODE || NIGHT);
   document.getElementById('resChips').classList.toggle('hide', noRes);
   document.querySelector('#resRow .lab').classList.toggle('hide', noRes);
   document.getElementById('resRow').classList.toggle('hide', VILLAGE_MODE);
@@ -393,7 +396,7 @@ function renderAcct(){
   const add = document.getElementById('acctAdd');
   if (add) add.onclick = ()=>{
     syncAcct();
-    const a = { id: Date.now(), name: '账号 ' + (ACCTS.length + 1), th: TH, builders: BUILDERS, prog: {}, snap: null, bh: BH, prog2: {}, snap2: null };
+    const a = { id: Date.now(), name: '账号 ' + (ACCTS.length + 1), th: TH, builders: BUILDERS, potions: 0, prog: {}, snap: null, bh: BH, prog2: {}, snap2: null };
     ACCTS.push(a); ACT = ACCTS.length - 1; applyAcct(); persistAccts(); refreshAll();
     note('<b>已新建「' + esc(a.name) + '」</b>：当前 TH' + TH + ' · ' + BUILDERS + ' 工人。把该号的村庄数据导入进来，或切到「我的进度」手动改大本营和工人数。');
   };
@@ -421,6 +424,18 @@ function renderBuilders(){
   box.querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{ BUILDERS=+b.dataset.b; syncAcct(); persistAccts(); renderBuilders(); renderAcct(); render(); });
   const rs = document.getElementById('btnReset');
   if (rs) rs.onclick = ()=>{ if (confirm('清空所有已填的当前等级？')){ PROG = {}; saveProg(); render(); } };
+}
+function renderPotions(){
+  const box = document.getElementById('potionRow');
+  if (!box) return;
+  let h = '<span class="lab">药水</span>';
+  for (const [n, t] of [[0,'不用'],[1,'1 瓶/周'],[2,'2 瓶/周'],[3,'3 瓶/周']])
+    h += `<button class="chip sm ${POTIONS===n?'on':''}" data-p="${n}" title="每周用突袭奖章兑换的研究药水数量（200 奖章/瓶，每周限 3 瓶）">${t}</button>`;
+  h += `<span class="dim" style="margin-left:6px">研究药水：200 奖章/瓶 · 每周限 3 瓶 · 1 瓶 = 实验室 24 倍速 1 小时（省 23 小时）</span>`;
+  box.innerHTML = h;
+  box.querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{
+    POTIONS = +b.dataset.p; syncAcct(); persistAccts(); renderPotions(); render();
+  });
 }
 function renderCat(){
   const box = document.getElementById('catRow');
@@ -604,12 +619,22 @@ function progTotals(){
   }
   return {g,e,d,w,lab,hero,pet,n,ore,items};
 }
+/* 研究药水：24 倍速 1 小时 = 1 瓶省 23 小时（1380 分钟）；每周从突袭奖章商店最多买 3 瓶（200 奖章/瓶）。
+   按每周 7 天的稳态折算：日历时间 T 内实验室实际推进 T + 23h × 瓶数 × (T / 7天)。 */
+function labAfterPotions(labMin, potions){
+  if (!potions || !(labMin > 0)) return labMin || 0;
+  return labMin * (7*1440) / (7*1440 + potions * 23 * 60);
+}
 function renderProgSum(){
   const T = progTotals();
   const WB = curBuilders();
   const bT = T.w + T.hero;                                    // 建筑/陷阱 + 英雄，都占工人
-  const dW = bT/(1440*WB), dL = T.lab/1440, dP = T.pet/1440;  // 工人并行；实验室、宠物小屋各自单线程
+  const dW = bT/(1440*WB), rawLab = T.lab/1440, dP = T.pet/1440;  // 工人并行；实验室、宠物小屋各自单线程
+  const dL = NIGHT ? rawLab : labAfterPotions(T.lab, POTIONS)/1440;  // 主世界实验室可按每周研究药水折算
+  const saved = rawLab - dL;
   const eta = Math.max(dW, dL, dP);
+  const bn = !eta ? '' : (eta === dL ? (NIGHT ? '星空实验室' : '实验室') + (!NIGHT && POTIONS && T.lab ? '（含药水）' : '')
+    : (eta === dW ? '工人线' : '宠物小屋'));
   const dt = new Date(Date.now() + eta*86400000);
   const dtxt = (dt.getMonth()+1)+' 月 '+dt.getDate()+' 日';
   const card = (k,v,s,ic)=>`<div class="card"><div class="k">${ic||''}${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
@@ -618,9 +643,19 @@ function renderProgSum(){
   html += card('剩余圣水', fmt(T.e), NIGHT ? '建筑大师圣水' : '按当前进度计算', RESURI['圣水']?`<img class="i" src="${RESURI['圣水']}">`:'');
   if (!NIGHT) html += card('剩余暗黑重油', fmt(T.d), '按当前进度计算', RESURI['暗重油']?`<img class="i" src="${RESURI['暗重油']}">`:'');
   html += card('工人线工时', (bT/1440).toFixed(1)+' 天', `${WB} 工人并行 ≈ ${Math.ceil(dW)} 天 · 含英雄 ${(T.hero/1440).toFixed(1)} 天`);
-  html += card(NIGHT ? '星空实验室' : '实验室', (T.lab/1440).toFixed(1)+' 天', '单线程 · 与工人并行');
+  if (NIGHT){
+    html += card('星空实验室', rawLab.toFixed(1)+' 天', '单线程 · 与工人并行');
+  } else {
+    const dL3 = labAfterPotions(T.lab, 3)/1440;
+    const hint3 = rawLab > 0 ? `3 瓶/周 → ${dL3.toFixed(1)} 天（省 ${(rawLab-dL3).toFixed(1)} 天）` : '单线程 · 与工人并行';
+    if (POTIONS > 0 && T.lab > 0){
+      html += card('实验室（含药水）', dL.toFixed(1)+' 天', `每周 ${POTIONS} 瓶 · 原 ${rawLab.toFixed(1)} 天，省 ${saved.toFixed(1)} 天`);
+    } else {
+      html += card('实验室', rawLab.toFixed(1)+' 天', '单线程 · ' + hint3);
+    }
+  }
   if (!NIGHT) html += card('宠物小屋', (T.pet/1440).toFixed(1)+' 天', T.pet ? '单线程 · 不占工人与实验室' : '暂无宠物升级');
-  html += card('预计完工', eta ? ('≈ '+Math.ceil(eta)+' 天') : '已满级', eta ? dtxt : '没有待升级项');
+  html += card('预计完工', eta ? ('≈ '+Math.ceil(eta)+' 天') : '已满级', eta ? dtxt + (bn ? ' · 瓶颈：' + bn : '') : '没有待升级项');
   html += card('待升级档数', T.n+' 档', T.items+' 个项目未满');
   document.getElementById('sum').innerHTML = html;
 }
@@ -673,7 +708,7 @@ function renderProg(){
     const nb = curBuilders();
     html += `<div class="prog-tip">夜世界两条队列并行，完工取最慢的一条：<b>工人线</b>——建筑、陷阱、英雄升级都占工人，${nb === 2 ? 'BH6 起有 2 个工人（建筑大师 + 奥托）' : 'BH1–5 只有 1 个工人（建筑大师）'}，当前 BH${BH} 共 ${nb} 个工人并行，总工时 ÷ ${nb}；<b>星空实验室</b>——兵种单线程排队（总时长就是剩余天数）。城墙与部分即时升级瞬时完成、不占队列。同种建筑按统一等级估算。</div>`;
   } else {
-    html += `<div class="prog-tip">三条队列并行，完工取最慢的一条：<b>工人线</b>——建筑、陷阱、英雄升级都占工人，共 ${BUILDERS} 个工人并行，总工时 ÷ ${BUILDERS}；<b>实验室</b>——兵种/法术/攻城器械单线程排队（总时长就是剩余天数）；<b>宠物小屋</b>——宠物单线程排队，不占工人也不占实验室。城墙与英雄装备升级瞬时完成、不占任何队列。同种建筑按统一等级估算（你有 4 座加农炮，只有 1 座没升满时，填平均等级会更接近实际）。</div>`;
+    html += `<div class="prog-tip">三条队列并行，完工取最慢的一条：<b>工人线</b>——建筑、陷阱、英雄升级都占工人，共 ${BUILDERS} 个工人并行，总工时 ÷ ${BUILDERS}；<b>实验室</b>——兵种/法术/攻城器械单线程排队（总时长就是剩余天数）；<b>宠物小屋</b>——宠物单线程排队，不占工人也不占实验室。城墙与英雄装备升级瞬时完成、不占任何队列。同种建筑按统一等级估算（你有 4 座加农炮，只有 1 座没升满时，填平均等级会更接近实际）。<br><b>实验室加速</b>：实验室只能单线程排队，加工人也没用；可以靠突袭奖章商店的研究药水（200 奖章/瓶、每周限 3 瓶 = 每周 600 奖章）压缩——每瓶让实验室 24 倍速 1 小时 = 省 23 小时，3 瓶/周每周省 69 小时，约把实验室工期缩短 29%。用上方「药水」栏切换按每周几瓶折算。</div>`;
   }
   document.getElementById('body').innerHTML = html;
   bindRows();
@@ -932,19 +967,20 @@ function readFile(f){
   r.readAsText(f, 'utf-8');
 }
 function refreshAll(){
-  applyResSet(); renderWorld(); renderAcct(); renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderCat(); renderRes(); render();
+  applyResSet(); renderWorld(); renderAcct(); renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderPotions(); renderCat(); renderRes(); render();
 }
 function applyImport(o){
   if (o && o.format === 'coc-progress' && o.lv){
     PROG = o.lv || {};
     if (o.th) TH = clampNum(+o.th, 8, 19);
     if (o.builders) BUILDERS = clampNum(+o.builders, 2, 6);
+    if (o.potions != null) POTIONS = clampNum(Math.round(+o.potions || 0), 0, 3);
     if (o.bh) BH = clampNum(+o.bh, 1, 10);
     if (o.lv2) PROGBB = o.lv2 || {};
     if (o.account) acct().name = String(o.account).slice(0, 20);
     PROG_MODE = true; VILLAGE_MODE = false; NIGHT = false;
     saveProg(); refreshAll();
-    note('<b>已恢复进度文件</b>到「' + esc(acct().name) + '」：TH' + TH + ' · ' + Object.keys(PROG).length + ' 项等级 · ' + BUILDERS + ' 工人 · 夜世界 BH' + BH + '（' + Object.keys(PROGBB).length + ' 项等级）');
+    note('<b>已恢复进度文件</b>到「' + esc(acct().name) + '」：TH' + TH + ' · ' + Object.keys(PROG).length + ' 项等级 · ' + BUILDERS + ' 工人 · 药水 ' + POTIONS + ' 瓶/周 · 夜世界 BH' + BH + '（' + Object.keys(PROGBB).length + ' 项等级）');
     return;
   }
   /* 官方 API 数据：脚本包装的 coc-official-player，或直接粘贴/下载的 /players/{tag} 原始响应 */
@@ -1096,7 +1132,7 @@ function applyOfficial(p){
 }
 function exportProg(){
   const an = acct().name || '账号';
-  const data = { format:'coc-progress', version:3, account: an, exportedAt:new Date().toISOString(), th:TH, builders:BUILDERS, lv:PROG, bh:BH, lv2:PROGBB };
+  const data = { format:'coc-progress', version:3, account: an, exportedAt:new Date().toISOString(), th:TH, builders:BUILDERS, potions:POTIONS, lv:PROG, bh:BH, lv2:PROGBB };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1165,7 +1201,7 @@ function render(){
 })();
 
 document.getElementById('q').oninput = e=>{ Q = e.target.value.trim(); render(); };
-applyResSet(); renderWorld(); bindImport(); renderAcct(); renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderCat(); renderRes(); render();
+applyResSet(); renderWorld(); bindImport(); renderAcct(); renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderPotions(); renderCat(); renderRes(); render();
 </script>
 </body>
 </html>
