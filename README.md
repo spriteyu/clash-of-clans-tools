@@ -27,6 +27,8 @@
 
 静态数据是干数据，缺中文名、缺图；Wiki 有中文和排版但没有结构化字段。所以两边各取一半：**数值用客户端静态数据，名称和图片用 Wiki/CDN**。
 
+> 法术解锁大本营已修正：`sd_spells.json` 的 `required_townhall` 只按实验室等级算（1 级多为 TH3），`build_official.py` 取 max(实验室所需 TH, 法术工厂 / 暗黑法术工厂在该法术 `production_building_level` 所需 TH)：闪电 TH5、治疗 TH6、狂暴 TH7、毒药/地震 TH8、跳跃/冰冻/急速/骷髅 TH9、克隆/蝙蝠 TH10、隐形 TH11、疯长 TH12、召回 TH13、冰块 TH14、复活/愤怒 TH15、图腾 TH16、英勇 TH17。
+
 ## 目录
 
 ```

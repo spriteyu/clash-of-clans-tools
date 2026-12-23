@@ -24,6 +24,16 @@ def count_at(name, th):
     d = UNLOCK.get(name) or {}
     return sum(q for t, q in d.items() if t is not None and t <= th) or None
 
+# 建筑等级 -> 所需大本营（用于补法术的解锁大本营：ClashKing 法术逐级 required_townhall
+# 只对应 required_lab_level，没算解锁法术所需的法术工厂 / 暗黑法术工厂等级）
+def building_th(name, lv):
+    for b in B:
+        if b.get('name') == name and str(b.get('village', 'home')) == 'home':
+            for L in b['levels']:
+                if L['level'] == lv:
+                    return L.get('required_townhall')
+    return None
+
 # ---------- 中文名 ----------
 CN = {
  # 建筑
@@ -108,7 +118,7 @@ def icons_for(name):
 
 # ---------- 组装 ----------
 items = []
-def add(name, cat, levels, res_default, lvkey_cost, lvkey_time, tdiv=60, _id=None):
+def add(name, cat, levels, res_default, lvkey_cost, lvkey_time, tdiv=60, _id=None, th_floor=None):
     lv = []
     for L in levels:
         c = L.get(lvkey_cost)
@@ -118,6 +128,7 @@ def add(name, cat, levels, res_default, lvkey_cost, lvkey_time, tdiv=60, _id=Non
             ore = {k: v for k, v in c.items() if v}
             c = sum(v for v in c.values() if v)
         th = L.get('required_townhall')
+        if th_floor: th = max(th or 0, th_floor)
         if not c and not t: continue
         rec = {'lv': L['level'], 'th': th, 'cost': c or None,
                'time': (t / tdiv) if t else None, 'res': res_default}
@@ -153,8 +164,9 @@ for b in P:
 
 for b in S:
     dk = 'Dark' in str(b.get('upgrade_resource'))
+    floor = building_th(b.get('production_building'), b.get('production_building_level'))
     add(b['name'], '暗黑法术' if dk else '法术', b['levels'], '暗重油' if dk else '圣水',
-        'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
+        'upgrade_cost', 'upgrade_time', _id=b.get('_id'), th_floor=floor)
 
 for b in T:
     if str(b.get('village')) != 'home': continue
