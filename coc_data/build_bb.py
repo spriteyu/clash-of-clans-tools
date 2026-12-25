@@ -27,7 +27,7 @@ CN = {
     'Star Laboratory': '星空实验室', 'Army Camp': '兵营', 'Guard Post': '守卫岗哨',
     'Reinforcement Camp': '预备营', 'Healing Hut': '治疗小屋',
     'Cannon': '加农炮', 'Double Cannon': '双管加农炮', 'Archer Tower': '箭塔', 'Hidden Tesla': '隐形特斯拉',
-    'Multi Mortar': '多管迫击炮', 'Firecrackers': '爆竹', 'Air Bombs': '防空火炮', 'Crusher': '撼地巨石',
+    'Multi Mortar': '多管迫击炮', 'Firecrackers': '防空火炮', 'Air Bombs': '空中炸弹发射器', 'Crusher': '撼地巨石',
     'Roaster': '熔岩火炮', 'Giant Cannon': '巨型加农炮', 'Mega Tesla': '超级特斯拉电磁塔',
     'Lava Launcher': '熔岩发射器', 'X-Bow': 'X连弩',
     'Push Trap': '弹射陷阱', 'Mine': '地雷', 'Spring Trap': '隐形弹簧', 'Mega Mine': '巨型地雷',
