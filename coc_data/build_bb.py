@@ -240,19 +240,47 @@ def get_last_attr(levels, key):
     return None
 
 
-def add_item(name, cat, lv_raw, res_default, cost_key, time_key, is_bh=False, keep_lv1=False):
+# 源数据勘误（'en', 输出等级）→ 覆盖字段（时间单位为分钟）
+# - 狂暴野蛮人：ClashKing level 1 upgrade_time 为 0，Wiki「Raged Barbarian」Lv2 研究 30s。
+# - 战争机器：Wiki Lv1 建造 900,000 圣水 / 12h（ClashKing 只存升级费用，缺初始建造费）。
+# - 战斗直升机：Wiki Lv15 建造 2,500,000（立即建成）；ClashKing 的等级从 1 编起，实际从 Lv15 起。
+FIX = {
+    ('Raged Barbarian', 2): {'time': 0.5},
+    ('Battle Machine', 1): {'cost': 900000, 'time': 720},
+    ('Battle Copter', 15): {'cost': 2500000, 'time': None},
+}
+# 夜世界兵种 / 英雄：ClashKing 的等级从 1 编起，但游戏里的等级编号是从解锁时的等级开始
+# （如 Beta Minion 实际是 3–20 级、战斗直升机 15–35 级；依据 Fandom Wiki 各兵种等级表）。
+# 这里给出“游戏等级 = 源等级 + 偏移”。
+LV_OFF = {
+    'Beta Minion': 2, 'Boxer Giant': 2, 'Bomber': 4, 'Power P.E.K.K.A': 12,
+    'Cannon Cart': 6, 'Drop Ship': 10, 'Baby Dragon': 4, 'Night Witch': 8,
+    'Hog Glider': 14, 'Electrofire Wizard': 16, 'Battle Copter': 14,
+}
+
+
+def add_item(name, cat, lv_raw, res_default, cost_key, time_key, is_bh=False, keep_lv1=False, shift=False):
+    """shift=True 用于夜世界兵种 / 英雄：ClashKing 里 upgrade_cost / upgrade_time 是
+    “从本级升到下一级”的花费与用时（最后一级为 0），要错位一格记到下一级身上。
+    建筑 / 陷阱的 build_cost / build_time 本身就是“升到本级”，不错位。"""
     recs = []
-    for L in lv_raw:
-        lv = L['level']
-        c = L.get(cost_key)
-        t = L.get(time_key)
+    off = LV_OFF.get(name, 0)
+    for i, L in enumerate(lv_raw):
+        lv = L['level'] + off
+        if shift:
+            src = lv_raw[i - 1] if i >= 1 else None
+            c = src.get(cost_key) if src else None
+            t = src.get(time_key) if src else None
+        else:
+            c = L.get(cost_key)
+            t = L.get(time_key)
         cost = c if (isinstance(c, (int, float)) and c > 0) else None
         tm = (t / 60) if (isinstance(t, (int, float)) and t > 0) else None
-        if lv == 1 and cost is None and tm is None and not keep_lv1:
+        if i == 0 and cost is None and tm is None and not keep_lv1:
             continue                      # 初始等级（免费）不当作升级项
         th = L.get('required_townhall')
         if is_bh:
-            th = lv - 1
+            th = L['level'] - 1
         elif th is None:
             th = UNLOCK_FIRST.get(norm(name))
         elif th <= 1 and UNLOCK_FIRST.get(norm(name), th) > 1:
@@ -260,6 +288,7 @@ def add_item(name, cat, lv_raw, res_default, cost_key, time_key, is_bh=False, ke
         if th is None:
             continue
         rec = {'lv': lv, 'th': th, 'cost': cost, 'time': tm, 'res': res_default}
+        rec.update(FIX.get((name, lv), {}))
         for k, short in NUM.items():
             v = L.get(k)
             if v is None:
@@ -336,13 +365,13 @@ for b in U:
     if b.get('village') != 'builderBase':
         continue
     ITEM_CUR = b
-    add_item(b['name'], '兵种', b['levels'], '圣水', 'upgrade_cost', 'upgrade_time')
+    add_item(b['name'], '兵种', b['levels'], '圣水', 'upgrade_cost', 'upgrade_time', keep_lv1=True, shift=True)
 
 for b in H:
     if b.get('village') != 'builderBase':
         continue
     ITEM_CUR = b
-    add_item(b['name'], '英雄', b['levels'], '圣水', 'upgrade_cost', 'upgrade_time')
+    add_item(b['name'], '英雄', b['levels'], '圣水', 'upgrade_cost', 'upgrade_time', keep_lv1=True, shift=True)
 ITEM_CUR = {}
 
 # 数量、id

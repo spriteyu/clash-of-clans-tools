@@ -203,9 +203,9 @@ HTML = r"""<!DOCTYPE html>
     </div>
   </div>
   <footer>
-    <b>数值来源</b>：ClashKing 官方解析的客户端静态数据（assets.clashk.ing/static_data），主世界含每个等级的费用、用时、所需大本营，以及生命值 / 秒伤 / 伤害 / 持续时间 / 范围 / 治疗量等战斗属性；<b>建筑大师基地（夜世界）</b> BH1–BH10 的建筑、陷阱、兵种、英雄同样取自该静态数据（village=builderBase），数量与城墙数按建筑大师大本营各级解锁累计；主世界城墙数量取自 Clash of Clans 社区 Wiki 的 NumberAvailable 模板。抓取时间 2026-12-01。<br>
+    <b>数值来源</b>：ClashKing 官方解析的客户端静态数据（assets.clashk.ing/static_data），主世界含每个等级的费用、用时、所需大本营，以及生命值 / 秒伤 / 伤害 / 持续时间 / 范围 / 治疗量等战斗属性；<b>建筑大师基地（夜世界）</b> BH1–BH10 的建筑、陷阱、兵种、英雄同样取自该静态数据（village=builderBase），数量与城墙数按建筑大师大本营各级解锁累计；主世界城墙数量取自 Clash of Clans 社区 Wiki 的 NumberAvailable 模板；2026-12-08 新增的铁匠铺 11 级（源数据尚未收录）按 Fandom Wiki 补录。抓取时间 2026-12-01（核对至 2026-12-28）。<br>
     <b>图片</b>：主世界与夜世界的建筑各级外观、兵种/英雄/宠物/法术/装备图标、资源图标均取自 ClashKing 公共资源库（夜世界用建筑大师金币 / 圣水图标）；游戏 Logo 取自官方社区 Wiki。<br>
-    <b>计算口径</b>：每行代表「升到该等级」的一次升级；小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录累加。法术的「所需大本营」取 max(实验室等级所需大本营, 解锁该法术所需的法术工厂 / 暗黑法术工厂等级所需大本营)——源数据的 required_townhall 只对应实验室等级（所以闪电等 1 级会标成 TH3），已按法术工厂（1 级 TH5 起）与暗黑法术工厂（1 级 TH8 起）修正。夜世界部分兵种/英雄的最高等级在源数据里费用与用时为 0，页面显示为 —、统计时按 0 计。<br>
+    <b>计算口径</b>：每行代表「升到该等级」的一次升级；小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录累加。法术的「所需大本营」取 max(实验室等级所需大本营, 解锁该法术所需的法术工厂 / 暗黑法术工厂等级所需大本营)——源数据的 required_townhall 只对应实验室等级（所以闪电等 1 级会标成 TH3），已按法术工厂（1 级 TH5 起）与暗黑法术工厂（1 级 TH8 起）修正。兵种 / 法术 / 英雄 / 宠物 / 英雄装备在源数据里的 `upgrade_cost` / `upgrade_time` 是「从本级升到下一级」，已错位一格记到目标等级并保留最高级（否则费用与用时整体提前一级、最高级丢失）；建筑与陷阱的 `build_cost` / `build_time` 是「升到本级」，不做错位；建筑与陷阱数量按大本营自身等级号累计 unlocks（TH8 箭塔 5、TH9 X 连弩 2 等）。夜世界兵种 / 英雄同样错位并保留最高级，等级编号按游戏内从解锁等级起算（如 Beta Minion 3–20 级）。<br>
     <b>多账号</b>：顶部「账号」可添加多个账号，各自独立保存主世界大本营、工人数、各项目等级、导入的村庄快照，以及夜世界的 BH 等级、夜世界进度与夜世界快照；点账号标签切换，「导入」只会写入当前选中的账号。<br>
     <b>村庄数据</b>：导入游戏导出的村庄 JSON 后，主世界与夜世界（buildings2 / traps2 / units2 / heroes2）会分别保存——在「主世界」下看家乡，在「建筑大师基地（夜世界）」下看夜世界，两边各自列出当前等级（同级合并、混级分行列出）、数量、升级中剩余时间、满级/未满，以及继续升到当前大本营上限还需的资源与时间，互不混淆。<br>
     <b>我的进度</b>：主世界填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；工期按四条线算：① 工人线（建筑、陷阱、英雄升级都占工人，总工时 ÷ 工人数）；② 实验室（兵种/法术/攻城器械，单线程排队）；③ 宠物小屋（单线程排队，不占工人也不占实验室）；④ 城墙与英雄装备瞬时完成、不占队列；整体完工取最慢的一条。夜世界按两条线：① 工人线（建筑、陷阱、英雄，BH6 起 2 个工人——建筑大师 + 奥托；BH1–5 只有 1 个）；② 星空实验室（兵种，单线程）；城墙与高级各档升级瞬时、不占队列。假设同种建筑当前等级一致。主世界实验室还可在「药水」栏按每周研究药水数量折算（突袭奖章 200 奖章/瓶、每周限 3 瓶；每瓶 24 倍速 1 小时 = 省 23 小时，3 瓶/周约把实验室工期缩短 29%）。<br>
@@ -540,7 +540,7 @@ function renderBrowse(){
       const bits = [];
       if (it.s && it.s.housing_space) bits.push('占'+it.s.housing_space+'格');
       if (topL.hp!=null) bits.push('生命 '+topL.hp);
-      if (topL.dps!=null) bits.push('秒伤 '+topL.dps);
+      if (topL.dps!=null) bits.push(topL.dps<0 ? '治疗 '+(-topL.dps) : '秒伤 '+topL.dps);
       if (topL.dmg!=null) bits.push('伤害 '+topL.dmg);
       bits.push(...capBits(it, topL));
       const hs = bits.length ? ' · ' + bits.join(' · ') : '';
@@ -871,7 +871,8 @@ function itemStatic(it){
 function detailHTML(it){
   const lvs = it.levels;
   const sInfo = itemStatic(it);
-  const cols = STAT_DEFS.filter(([k])=>lvs.some(L=>L[k]!=null));
+  const cols = STAT_DEFS.filter(([k])=>lvs.some(L=>L[k]!=null))
+    .map(([k,n])=>[k, (k==='dps' && lvs.every(L=>L.dps==null||L.dps<0)) ? '治疗量' : n]);
   const strip = lvs.filter(L=>it.icons[String(L.lv)]).map(L=>
     `<figure><img src="${uri(it.icons[String(L.lv)])}"><figcaption>Lv${L.lv}</figcaption></figure>`).join('');
   const isTHView = (!VILLAGE_MODE) && (PROG_MODE || MODE === 'th');
@@ -892,6 +893,7 @@ function detailHTML(it){
     }
     const st = cols.map(([k])=>{
       if (L[k]==null) return '<td>—</td>';
+      if (k==='dps' && L[k]<0) return `<td>${fmtNum(-L[k])}</td>`;
       if (k==='prod') return `<td>${fmtNum(L[k])}/${it.pu||'时'}</td>`;
       return `<td>${fmtNum(L[k])}</td>`;
     }).join('');

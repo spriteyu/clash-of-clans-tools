@@ -16,7 +16,7 @@ RESN = {'gold': '金币', 'elixir': '圣水', 'dark_elixir': '暗重油'}
 THB = next(b for b in B if b['name'] == 'Town Hall')
 UNLOCK = {}
 for L in THB['levels']:
-    th = L.get('required_townhall')
+    th = L['level']          # 大本营等级号本身（其 required_townhall = 上一本）
     for u in (L.get('unlocks') or []):
         UNLOCK.setdefault(u['name'], {})[th] = u.get('quantity', 1)
 
@@ -118,23 +118,43 @@ def icons_for(name):
 
 # ---------- 组装 ----------
 items = []
-def add(name, cat, levels, res_default, lvkey_cost, lvkey_time, tdiv=60, _id=None, th_floor=None):
+# 源数据勘误（'en', 等级）→ 覆盖字段
+# 野蛮人：ClashKing 的 level 1 upgrade_time 为 0（应为 30 分钟，错位后落在 2 级上）。
+# 依据 Fandom Wiki「Barbarian」：Lv2 研究 10,000 圣水 / 30m。
+FIX = {('Barbarian', 2): {'time': 30}}
+def add(name, cat, levels, res_default, lvkey_cost, lvkey_time, tdiv=60, _id=None, th_floor=None, upgrade=False):
+    """upgrade=True 用于兵种/法术/英雄/宠物/英雄装备：ClashKing 里这些条目的
+    upgrade_cost / upgrade_time 表示“从本级升到下一级”的花费与用时（最后一级为 0），
+    所以要错位一格：记录到下一级身上，并把源数据里花费为 0 的最后一级保留下来。
+    建筑 / 陷阱的 build_cost / build_time 本身就是“升到本级”，不需要错位。
+    th（required_townhall）始终是“本级所需大本营”，不错位。"""
     lv = []
-    for L in levels:
-        c = L.get(lvkey_cost)
-        t = L.get(lvkey_time)
+    for i, L in enumerate(levels):
+        if upgrade:
+            src = levels[i - 1] if i >= 1 else None
+            c = src.get(lvkey_cost) if src else None
+            t = src.get(lvkey_time) if src else None
+        else:
+            c = L.get(lvkey_cost)
+            t = L.get(lvkey_time)
         ore = None
         if isinstance(c, dict):
             ore = {k: v for k, v in c.items() if v}
             c = sum(v for v in c.values() if v)
         th = L.get('required_townhall')
+        if th is None:
+            d = UNLOCK.get(name) or {}
+            th = min(d) if d else None
         if th_floor: th = max(th or 0, th_floor)
-        if not c and not t: continue
+        if not c and not t and not upgrade: continue
         rec = {'lv': L['level'], 'th': th, 'cost': c or None,
                'time': (t / tdiv) if t else None, 'res': res_default}
         if ore: rec['ore'] = ore
+        rec.update(FIX.get((name, L['level']), {}))
         lv.append(rec)
     if not lv: return
+    # 超级兵种 / 节日限定法术等没有研究费用和时间的条目：不是可升级项，跳过
+    if upgrade and not any(r['cost'] or r['time'] for r in lv): return
     items.append({'en': name, 'cn': CN.get(name, name), 'cat': cat, 'levels': lv,
                   'id': _id, 'icons': icons_for(name)})
 
@@ -157,16 +177,16 @@ for b in TR:
 for b in H:
     if str(b.get('village')) != 'home': continue
     add(b['name'], '英雄', b['levels'], '暗重油' if 'Dark' in str(b.get('upgrade_resource')) else '圣水',
-        'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
+        'upgrade_cost', 'upgrade_time', _id=b.get('_id'), upgrade=True)
 
 for b in P:
-    add(b['name'], '宠物', b['levels'], '暗重油', 'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
+    add(b['name'], '宠物', b['levels'], '暗重油', 'upgrade_cost', 'upgrade_time', _id=b.get('_id'), upgrade=True)
 
 for b in S:
     dk = 'Dark' in str(b.get('upgrade_resource'))
     floor = building_th(b.get('production_building'), b.get('production_building_level'))
     add(b['name'], '暗黑法术' if dk else '法术', b['levels'], '暗重油' if dk else '圣水',
-        'upgrade_cost', 'upgrade_time', _id=b.get('_id'), th_floor=floor)
+        'upgrade_cost', 'upgrade_time', _id=b.get('_id'), th_floor=floor, upgrade=True)
 
 for b in T:
     if str(b.get('village')) != 'home': continue
@@ -176,10 +196,20 @@ for b in T:
     elif pb == 'Squad Barracks': continue
     elif dark: cat = '暗黑兵种'
     else: cat = '兵种'
-    add(b['name'], cat, b['levels'], '暗重油' if dark else '圣水', 'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
+    add(b['name'], cat, b['levels'], '暗重油' if dark else '圣水', 'upgrade_cost', 'upgrade_time', _id=b.get('_id'), upgrade=True)
 
 for b in E:
-    add(b['name'], '英雄装备', b['levels'], '矿石', 'upgrade_cost', 'upgrade_time', _id=b.get('_id'))
+    add(b['name'], '英雄装备', b['levels'], '矿石', 'upgrade_cost', 'upgrade_time', _id=b.get('_id'), upgrade=True)
+
+# 源数据尚未收录的等级：2026-12-08 更新新增 11 级铁匠铺（Fandom Wiki：31,000,000 圣水 / 15d 12h / TH18）
+EXTRA = {
+    'Blacksmith': [{'lv': 11, 'th': 18, 'cost': 31000000, 'time': 15.5 * 1440, 'res': '圣水'}],
+}
+for it in items:
+    for rec in EXTRA.get(it['en'], []):
+        if not any(r['lv'] == rec['lv'] for r in it['levels']):
+            it['levels'].append(rec)
+            it['levels'].sort(key=lambda r: r['lv'])
 
 # ---------- 城墙图标 ----------
 for it in items:
@@ -188,7 +218,9 @@ for it in items:
 
 # ---------- 数量 ----------
 for it in items:
-    if it['cat'] in ('大本营', '防御', '陷阱', '资源', '军队', '城墙', '其他'):
+    if it['en'] == 'Town Hall':
+        it['count'] = {str(th): 1 for th in range(8, 20)}
+    elif it['cat'] in ('大本营', '防御', '陷阱', '资源', '军队', '城墙', '其他'):
         it['count'] = {str(th): count_at(it['en'], th) for th in range(8, 20)}
     else:
         it['count'] = {}
@@ -200,9 +232,9 @@ for it in items:
         WALL = it
         break
 
-# 城墙数量以 Wiki 模板为准（官方 unlocks 把初始 25 块计入 TH1）
-wc = {2:25,3:50,4:75,5:100,6:125,7:175,8:225,9:250,10:275,11:300,12:325,13:325,
-      14:325,15:325,16:325,17:325,18:350,19:350}
+# 城墙数量以 Wiki {NumberAvailable} 模板为准（官方 unlocks 缺 TH8 的一次 +25，且不含基础值）
+wc = {2:25,3:50,4:75,5:100,6:125,7:175,8:225,9:250,10:275,11:300,12:300,13:300,
+      14:325,15:325,16:325,17:325,18:325,19:350}
 for it in items:
     if it['en'] == 'Wall':
         it['count'] = {str(t): v for t, v in wc.items()}
