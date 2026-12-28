@@ -319,13 +319,16 @@ function fmtWan(n){
   if (n == null || isNaN(n)) return '—';
   const neg = n < 0, a = Math.abs(n);
   if (a < 10000) return n.toLocaleString();
+  if (a >= 1e8){
+    return (neg ? '-' : '') + (a / 1e8).toFixed(2).replace(/\.?0+$/, '') + '亿';
+  }
   let s;
   if (Number.isInteger(a)){
-    const ip = Math.floor(a / 10000), rem = a % 10000;
+    const ip = Math.floor(a / 1e4), rem = a % 1e4;
     const frac = rem ? String(rem).padStart(4, '0').replace(/0+$/, '') : '';
     s = ip.toLocaleString() + (frac ? '.' + frac : '');
   } else {
-    s = (a / 10000).toFixed(4).replace(/\.?0+$/, '');
+    s = (a / 1e4).toFixed(4).replace(/\.?0+$/, '');
   }
   return (neg ? '-' : '') + s + '万';
 }
