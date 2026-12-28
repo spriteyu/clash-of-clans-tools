@@ -179,6 +179,32 @@ border:1px solid rgba(148,170,205,.1);border-radius:12px;padding:12px 16px}
 .prog-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:#1b2432;margin-top:8px;border:1px solid #24304a}
 .prog-bar i{display:block;height:100%}
 
+/* ---------- 资源计算器 ---------- */
+.sum.calc-sum{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+.calc-panel{background:linear-gradient(180deg,#172132,#121a28);border:1px solid rgba(246,189,60,.22);border-radius:14px;
+padding:15px 18px 14px;margin:18px 0 4px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.calc-panel h3{font-size:14px;color:var(--gold2);font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.calc-panel h3 span{font-size:11.5px;color:#8ea0bd;font-weight:400}
+.calc-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.calc-lab{font-size:12px;color:#93a3be}
+select.calc-sel,.calc-num{background:#0d1420;border:1px solid rgba(148,170,205,.24);color:#f2f6fd;border-radius:8px;
+padding:6px 10px;font-size:13px;font-family:inherit;outline:none;transition:.15s;color-scheme:dark}
+select.calc-sel{min-width:220px;max-width:340px}
+select.calc-sel:focus,.calc-num:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(246,189,60,.14)}
+.calc-num{width:78px;text-align:center;font-weight:600;padding:5px 6px}
+.calc-num.sm{width:64px}
+.arrow{color:#8ea0bd;font-weight:700;padding:0 2px}
+.calc-ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;align-items:center}
+th.r, td.r{text-align:right}
+td.th-req{font-weight:600;color:#e8eefb}
+td.th-req.over{color:#ff8f8f}
+.tip-inline{font-size:11.5px;color:#8393ad;margin-top:10px;line-height:1.6}
+.del-btn{background:none;border:none;color:#9aa9c2;cursor:pointer;font-size:12px;padding:3px 8px;border-radius:6px;font-family:inherit}
+.del-btn:hover{color:#ff8f8f;background:rgba(255,100,100,.1)}
+.mini-note{font-size:11px;color:#7c8ca6;margin-top:4px}
+
+#calcListWrap .sec-h::after{display:none}
+
 /* ---------- 页脚 ---------- */
 .foot-info summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;color:#9fb0cc;font-size:12.5px;font-weight:600;
 padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(148,170,205,.16);user-select:none}
@@ -210,7 +236,7 @@ padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px
   <img src="data:image/webp;base64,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" alt="Clash of Clans">
   <div>
     <h1>部落冲突 <b>TH8 → TH19</b> 全量升级数据</h1>
-    <p>国际服 · 主世界 TH8–TH19 + 建筑大师基地（夜世界）BH1–BH10 · 逐级费用与用时 · 逐级属性（生命/秒伤/射程）· 我的进度计算器</p>
+    <p>国际服 · 主世界 TH8–TH19 + 夜世界 BH1–BH10 · 逐级费用用时与属性 · 进度与资源计算器</p>
     <div class="stat" id="heroStat"></div>
   </div>
 </div></div>
@@ -223,6 +249,7 @@ padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px
   <div class="row" id="modeRow"><span class="lab">模式</span>
     <button class="chip sm on" data-m="browse">数据表</button>
     <button class="chip sm" data-m="prog">我的进度</button>
+    <button class="chip sm" data-m="calc" title="输入当前等级、目标等级与数量，计算金币/圣水/黑水、升级时间、工人数折算工期与所需大本营等级">资源计算器</button>
   </div>
   <div class="row" id="thRow"><span class="lab">大本营</span></div>
   <div class="row" id="bldRow"><span class="lab">工人</span></div>
@@ -245,6 +272,7 @@ padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px
     <b>计算口径</b>：每行代表「升到该等级」的一次升级；小计 = 单次花费 × 该大本营可建数量；数量按大本营解锁记录累加。法术的「所需大本营」取 max(实验室等级所需大本营, 解锁该法术所需的法术工厂 / 暗黑法术工厂等级所需大本营)——源数据的 required_townhall 只对应实验室等级（所以闪电等 1 级会标成 TH3），已按法术工厂（1 级 TH5 起）与暗黑法术工厂（1 级 TH8 起）修正。兵种 / 法术 / 英雄 / 宠物 / 英雄装备在源数据里的 `upgrade_cost` / `upgrade_time` 是「从本级升到下一级」，已错位一格记到目标等级并保留最高级（否则费用与用时整体提前一级、最高级丢失）；建筑与陷阱的 `build_cost` / `build_time` 是「升到本级」，不做错位；建筑与陷阱数量按大本营自身等级号累计 unlocks（TH8 箭塔 5、TH9 X 连弩 2 等）。夜世界兵种 / 英雄同样错位并保留最高级，等级编号按游戏内从解锁等级起算（如 Beta Minion 3–20 级）。<br>
     <b>本地保存</b>：手动填写的等级、大本营、工人数与药水设置会自动保存在当前浏览器中，刷新或重开页面不会丢失。<br>
     <b>我的进度</b>：主世界填当前等级，按「高于当前、且大本营 ≤ 所选大本营」的等级求和；工期按四条线算：① 工人线（建筑、陷阱、英雄升级都占工人，总工时 ÷ 工人数）；② 实验室（兵种/法术/攻城器械，单线程排队）；③ 宠物小屋（单线程排队，不占工人也不占实验室）；④ 城墙与英雄装备瞬时完成、不占队列；整体完工取最慢的一条。夜世界按两条线：① 工人线（建筑、陷阱、英雄，BH6 起 2 个工人——建筑大师 + 奥托；BH1–5 只有 1 个）；② 星空实验室（兵种，单线程）；城墙与高级各档升级瞬时、不占队列。假设同种建筑当前等级一致。主世界实验室还可在「药水」栏按每周研究药水数量折算（突袭奖章 200 奖章/瓶、每周限 3 瓶；每瓶 24 倍速 1 小时 = 省 23 小时，3 瓶/周约把实验室工期缩短 29%）。<br>
+    <b>资源计算器</b>：手动添加「当前等级 → 目标等级 + 数量」（当前等级 0 表示未建造，含 1 级建造费与用时；等级需小于目标等级）。费用按「每座逐级累加 × 数量」计算，时间为未并行前的单线程总工时；预计完工按工人线（建筑/陷阱/英雄，总工时 ÷ 工人数）、实验室（兵种/法术/攻城器械单线程，可用药水折算）、宠物小屋（单线程）三条队列取最大值估算，与「我的进度」口径一致。所需大本营为该区间各级 `required_townhall` 的最大值（大本营自身显示升级所需的当前大本营）。主世界与夜世界清单分开保存在本地。<br>
     <b>资源容量/产量</b>：资源类建筑（圣水收集器、金矿、圣水库、金币库、暗黑重油钻井/储存罐、夜世界的圣水收集器/金矿/储水瓶/储金罐/宝石矿井）的行副标题与逐级明细里显示该等级的单座容量与每小时产量（宝石矿井按每天），数值取自 Clash of Clans Fandom Wiki 资源建筑等级表。<br>
     <b>属性</b>：射程原始值 100 = 1 格；攻击间隔 = 攻击速度 / 1000 秒；速度值为游戏内原始值（越大越快）。<br>
     <b>注意</b>：游戏内版本更新频繁，若与游戏实际不符，以游戏内为准。本页仅供规划参考，与 Supercell 无关。
@@ -267,6 +295,7 @@ const OREURI = {}; for (const k in ORE_ICON) OREURI[k] = uri(ORE_ICON[k]);
 const RESURI = {}; for (const k in RES_ICON) RESURI[k] = uri(RES_ICON[k]);
 const RES_MAIN_URI = Object.assign({}, RESURI);
 const RES_BB_URI = { '金币': uri(BB.res.gold), '圣水': uri(BB.res.elixir) };
+const GEM_URI = uri(D.res.gems || {});
 function applyResSet(){
   for (const k in RESURI) delete RESURI[k];
   Object.assign(RESURI, NIGHT ? RES_BB_URI : RES_MAIN_URI);
@@ -294,8 +323,9 @@ function capBits(it, L){
   return b;
 }
 function fmtT(m){
-  if (m==null || m===0) return '—';
+  if (m==null || m<=0) return '—';
   m = Math.round(m);
+  if (m <= 0) return '不足 1 分';
   const d = Math.floor(m/1440), h = Math.floor((m%1440)/60), mi = m%60;
   let s = '';
   if (d) s += d+' 天 ';
@@ -304,7 +334,7 @@ function fmtT(m){
   return s.trim() || '0 分';
 }
 
-let TH = 8, MODE = 'th', CAT = '全部', RESF = '全部', Q = '', PROG_MODE = false;
+let TH = 8, MODE = 'th', CAT = '全部', RESF = '全部', Q = '', PROG_MODE = false, CALC_MODE = false;
 let BUILDERS = 4, POTIONS = 0, PROG = {}, refocus = null, deb = null;
 /* 夜世界（建筑大师基地）独立状态：BH 1–10、夜世界进度 */
 let NIGHT = false, BH = 8, PROGBB = {};
@@ -365,10 +395,13 @@ function curOf(it){ const n = parseInt(progMap()[it.en], 10); return isNaN(n) ? 
 
 /* ---------- 控件 ---------- */
 function applyModeUI(){
-  document.getElementById('bldRow').classList.toggle('hide', !PROG_MODE || NIGHT);
-  document.getElementById('potionRow').classList.toggle('hide', !PROG_MODE || NIGHT);
+  const showQ = PROG_MODE || CALC_MODE;
+  document.getElementById('bldRow').classList.toggle('hide', !showQ || NIGHT);
+  document.getElementById('potionRow').classList.toggle('hide', !showQ || NIGHT);
   document.getElementById('resChips').classList.toggle('hide', PROG_MODE);
   document.querySelector('#resRow .lab').classList.toggle('hide', PROG_MODE);
+  const rs = document.getElementById('btnReset');
+  if (rs) rs.classList.toggle('hide', !PROG_MODE);
 }
 function renderWorld(){
   document.querySelectorAll('#worldRow button[data-w]').forEach(b=>{
@@ -377,7 +410,9 @@ function renderWorld(){
       const night = b.dataset.w === 'bb';
       if (night === NIGHT) return;
       NIGHT = night;
-      PROG_MODE = false; MODE = 'th';
+      CALC = NIGHT ? CALC_STORE.bb : CALC_STORE.home;
+      PICK_CAT = '全部'; PICK_EN = '';
+      CALC_MODE = false; PROG_MODE = false; MODE = 'th';
       CAT = '全部'; RESF = '全部';
       if (NIGHT && !(BH >= 1)) BH = 8;
       applyResSet();
@@ -387,11 +422,13 @@ function renderWorld(){
 }
 function renderMode(){
   document.querySelectorAll('#modeRow button[data-m]').forEach(b=>{
-    b.classList.toggle('on', b.dataset.m === (PROG_MODE ? 'prog' : 'browse'));
+    b.classList.toggle('on', b.dataset.m === (CALC_MODE ? 'calc' : (PROG_MODE ? 'prog' : 'browse')));
     b.onclick = ()=>{
       const m = b.dataset.m;
       PROG_MODE = m === 'prog';
-      if (PROG_MODE){ MODE = 'th'; RESF = '全部'; }
+      CALC_MODE = m === 'calc';
+      if (PROG_MODE || CALC_MODE){ MODE = 'th'; }
+      if (PROG_MODE){ RESF = '全部'; }
       renderMode(); applyModeUI(); renderTH(); renderRes(); render();
     };
   });
@@ -406,7 +443,7 @@ function renderTH(){
   } else {
     for (let t=8;t<=19;t++) h += `<button class="th-b ${t===TH&&(PROG_MODE||MODE==='th')?'on':''}" data-th="${t}">TH${t}</button>`;
   }
-  if (!PROG_MODE) h += `<button class="th-b all-btn ${MODE==='all'?'on':''}" data-all="1">全部等级表</button>`;
+  if (!PROG_MODE && !CALC_MODE) h += `<button class="th-b all-btn ${MODE==='all'?'on':''}" data-all="1">全部等级表</button>`;
   box.innerHTML = h;
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     if (b.dataset.all){ MODE='all'; }
@@ -721,6 +758,327 @@ function renderProg(){
   bindRows();
 }
 
+/* ---------- 资源计算器 ---------- */
+const CALC_KEY = 'coc_calc_plan_v1';
+let CALC_STORE = { home: [], bb: [] }, CALC = CALC_STORE.home;
+let calcRefocus = null;
+(function loadCalc(){
+  try {
+    const s = JSON.parse(localStorage.getItem(CALC_KEY) || 'null');
+    if (s && typeof s === 'object'){
+      for (const k of ['home','bb']){
+        const pool = k === 'home' ? D.items : BB.items;
+        if (Array.isArray(s[k])) CALC_STORE[k] = s[k].filter(r=>r && pool.some(it=>it.en===r.en)).map(r=>({
+          en:r.en, cur:Math.max(0, parseInt(r.cur,10)||0), tgt:Math.max(1, parseInt(r.tgt,10)||1), qty:Math.max(1, Math.min(999, parseInt(r.qty,10)||1))
+        }));
+      }
+    }
+  } catch(e){}
+  CALC = NIGHT ? CALC_STORE.bb : CALC_STORE.home;
+})();
+function saveCalc(){
+  try { localStorage.setItem(CALC_KEY, JSON.stringify(CALC_STORE)); } catch(e){}
+}
+function itemMaxLv(it){ return it.levels.reduce((m,L)=>Math.max(m,L.lv),0); }
+function itemMinTgtLv(it){ return it.levels.reduce((m,L)=>Math.min(m,L.lv), 99) === 99 ? 1 : Math.max(1, it.levels[0].lv); }
+function itemDefaultCur(it){
+  const mx = itemMaxLv(it);
+  return Math.min(mx - 1, Math.max(0, curOf(it)));
+}
+function itemDefaultTgt(it, cur){
+  const mx = itemMaxLv(it), capMx = maxLvAt(it, capNow());
+  let t = capMx > cur ? capMx : mx;
+  if (t <= cur) t = mx;
+  return Math.max(cur + 1, Math.min(mx, t));
+}
+function addCalcItem(it, useDefaults){
+  const cur = useDefaults ? itemDefaultCur(it) : 0;
+  CALC.push({ en: it.en, cur, tgt: itemDefaultTgt(it, cur), qty: countOf(it, capNow()) });
+  saveCalc();
+}
+function calcRowCalc(it, row){
+  const lvls = it.levels.filter(L => L.lv > row.cur && L.lv <= row.tgt);
+  const qty = row.qty;
+  const r = {g:0,e:0,d:0,gem:0,t:0,steps:0,qty,lvls,ore:{shiny_ore:0,glowy_ore:0,starry_ore:0},reqMin:0,reqMax:0,w:0,lab:0,pet:0,hero:0};
+  for (const L of lvls){
+    const c = (L.cost || 0) * qty;
+    if (L.res === '金币') r.g += c;
+    else if (L.res === '圣水') r.e += c;
+    else if (L.res === '暗重油') r.d += c;
+    else if (L.res === '宝石') r.gem += (L.cost || 0) * qty;
+    if (L.ore) for (const k in r.ore) if (L.ore[k]) r.ore[k] += L.ore[k] * qty;
+    r.t += (L.time || 0) * qty;
+    r.steps += qty;
+    if (L.th){ r.reqMax = Math.max(r.reqMax, L.th); if (!r.reqMin) r.reqMin = L.th; }
+  }
+  if (PET_CATS.includes(it.cat)) r.pet = r.t;
+  else if (LAB_CATS.includes(it.cat)) r.lab = r.t;
+  else if (HERO_CATS.includes(it.cat)) r.hero = r.t;
+  else r.w = r.t;
+  return r;
+}
+let PICK_CAT = '全部', PICK_EN = '';
+function calcPickerHTML(){
+  return `<div class="calc-panel">
+    <h3>添加升级项目 <span>当前等级填 0 表示未建造（从 Lv1 建到目标级）；同种建筑等级不一致可分行添加</span></h3>
+    <div class="calc-bar">
+      <span class="calc-lab">分类</span><select class="calc-sel" id="calcPickCat" style="min-width:130px"></select>
+      <span class="calc-lab">项目</span><select class="calc-sel" id="calcPickItem"></select>
+      <span class="calc-lab">当前 Lv</span><input type="number" class="calc-num" id="calcPickCur" min="0">
+      <span class="arrow">→</span>
+      <span class="calc-lab">目标 Lv</span><input type="number" class="calc-num" id="calcPickTgt" min="1">
+      <span class="calc-lab">数量</span><input type="number" class="calc-num" id="calcPickQty" min="1" max="999">
+      <button class="chip sm on" id="calcAddBtn" style="padding:6px 16px;font-weight:700">＋ 加入计算</button>
+    </div>
+    <div class="tip-inline">当前等级默认带入「我的进度」已填数值（未填则为 0）；目标等级默认取当前${NIGHT ? ' BH' : '大本营'}可达上限。填好后点「＋ 加入计算」。点击清单任意一行可展开每一级的费用、时间与所需${NIGHT ? ' BH' : '大本营'}。</div>
+  </div>`;
+}
+function bindCalcPicker(){
+  const catEl = document.getElementById('calcPickCat'), itEl = document.getElementById('calcPickItem');
+  const curEl = document.getElementById('calcPickCur'), tgtEl = document.getElementById('calcPickTgt'), qtyEl = document.getElementById('calcPickQty');
+  catEl.innerHTML = `<option value="全部">全部分类</option>` + CATSOF().map(c=>`<option value="${c}">${c}</option>`).join('');
+  curCatApply();
+  function curCatApply(){
+    if (!CATSOF().includes(PICK_CAT) && PICK_CAT !== '全部') PICK_CAT = '全部';
+    catEl.value = PICK_CAT;
+  }
+  function fillItems(keepEn){
+    const pool = ITEMS().filter(it => PICK_CAT === '全部' || it.cat === PICK_CAT);
+    let h = '';
+    for (const c of CATSOF()){
+      const sub = pool.filter(it => it.cat === c);
+      if (!sub.length) continue;
+      h += `<optgroup label="${c}">` + sub.map(it=>`<option value="${it.en}">${it.cn}（${it.en} · 满级 Lv${itemMaxLv(it)}）</option>`).join('') + '</optgroup>';
+    }
+    itEl.innerHTML = h || '<option value="">无可选项目</option>';
+    const has = pool.some(it => it.en === keepEn);
+    itEl.value = has ? keepEn : (pool[0] ? pool[0].en : '');
+    PICK_EN = itEl.value;
+    syncDefaults();
+  }
+  function syncDefaults(){
+    const it = ITEMS().find(x=>x.en === itEl.value);
+    if (!it) return;
+    PICK_EN = it.en;
+    curEl.max = itemMaxLv(it) - 1;
+    curEl.value = itemDefaultCur(it);
+    tgtEl.max = itemMaxLv(it);
+    tgtEl.value = itemDefaultTgt(it, +curEl.value);
+    qtyEl.value = countOf(it, capNow());
+  }
+  catEl.onchange = ()=>{ PICK_CAT = catEl.value; fillItems(''); };
+  itEl.onchange = ()=>{ PICK_EN = itEl.value; syncDefaults(); };
+  fillItems(PICK_EN);
+  document.getElementById('calcAddBtn').onclick = ()=>{
+    const it = ITEMS().find(x=>x.en === itEl.value);
+    if (!it) return;
+    const mx = itemMaxLv(it);
+    let c = parseInt(curEl.value, 10); if (isNaN(c)) c = 0;
+    c = Math.max(0, Math.min(mx - 1, c));
+    let t = parseInt(tgtEl.value, 10); if (isNaN(t)) t = c + 1;
+    t = Math.max(c + 1, Math.min(mx, t));
+    let q = parseInt(qtyEl.value, 10); if (isNaN(q)) q = 1;
+    q = Math.max(1, Math.min(999, q));
+    CALC.push({en:it.en, cur:c, tgt:t, qty:q});
+    PICK_CAT = catEl.value; PICK_EN = itEl.value;
+    saveCalc();
+    updateCalcResults();
+  };
+}
+
+function renderCalc(){
+  document.getElementById('body').innerHTML = calcPickerHTML() + '<div id="calcListWrap"></div>';
+  bindCalcPicker();
+  updateCalcResults();
+}
+
+function updateCalcResults(){
+  const sumEl = document.getElementById('sum');
+  const wrap = document.getElementById('calcListWrap');
+  if (!sumEl || !wrap) return;
+  const UNIT = NIGHT ? 'BH' : 'TH', CAP = capNow();
+  const shown = CALC.map((row, idx)=>({row, idx, it:ITEMS().find(x=>x.en===row.en)})).filter(x=>x.it);
+  const filtered = shown.filter(({it})=>{
+    if (CAT !== '全部' && it.cat !== CAT) return false;
+    if (Q && !(it.cn.includes(Q) || it.en.toLowerCase().includes(Q.toLowerCase()))) return false;
+    return true;
+  }).filter(({it, row})=>{
+    if (RESF === '全部') return true;
+    for (const L of it.levels) if (L.lv > row.cur && L.lv <= row.tgt && L.res === RESF) return true;
+    return false;
+  });
+
+  let Tg=0,Te=0,Td=0,Tgem=0,Tt=0,Tlab=0,Tpet=0,maxReq=0,totalSteps=0;
+  const Tore = {shiny_ore:0,glowy_ore:0,starry_ore:0};
+  const calcRows = filtered.map(x=>{
+    const r = calcRowCalc(x.it, x.row);
+    Tg+=r.g; Te+=r.e; Td+=r.d; Tgem+=r.gem; Tt+=r.t;
+    Tlab+=r.lab; Tpet+=r.pet;
+    Tore.shiny_ore+=r.ore.shiny_ore; Tore.glowy_ore+=r.ore.glowy_ore; Tore.starry_ore+=r.ore.starry_ore;
+    maxReq = Math.max(maxReq, r.reqMax); totalSteps += r.steps;
+    return Object.assign({}, x, {r});
+  });
+  // 队列：与我的进度一致——建筑/陷阱/英雄占工人线，实验室与宠物小屋各自单线程
+  const bT = Tt - Tlab - Tpet;
+  const WB = curBuilders();
+  const dW = bT / (1440 * WB);
+  const rawLab = Tlab / 1440;
+  const dL = NIGHT ? rawLab : labAfterPotions(Tlab, POTIONS) / 1440;
+  const dP = Tpet / 1440;
+  const eta = Math.max(dW, dL, dP);
+  const bn = !eta ? '' : (eta === dL ? (NIGHT ? '星空实验室' : '实验室') : (eta === dW ? '工人线' : '宠物小屋'));
+  const dt = new Date(Date.now() + eta * 86400000);
+  const card = (k,v,s,ic)=>`<div class="card"><div class="k">${ic||''}${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const ric = r => RESURI[r] ? `<img class="i" src="${RESURI[r]}">` : (r === '宝石' && GEM_URI ? `<img class="i" src="${GEM_URI}">` : '');
+  let sHtml = '';
+  sHtml += card('金币合计', fmt(Tg), '精确 ' + fmtNum(Tg), ric('金币'));
+  sHtml += card(NIGHT ? '圣水合计（夜世界）' : '圣水合计', fmt(Te), '精确 ' + fmtNum(Te), ric('圣水'));
+  if (NIGHT){
+    if (Tgem) sHtml += card('宝石合计', fmtNum(Tgem), '特殊项目消耗', ric('宝石'));
+  } else {
+    sHtml += card('暗黑重油合计', fmt(Td), '精确 ' + fmtNum(Td), ric('暗重油'));
+  }
+  const hasOre = Tore.shiny_ore || Tore.glowy_ore || Tore.starry_ore;
+  if (hasOre){
+    const oTxt = [['shiny_ore','闪'],['glowy_ore','流'],['starry_ore','星']].filter(([k])=>Tore[k]>0)
+      .map(([k,n])=>`${n} ${fmtNum(Tore[k])}`).join('<br>');
+    sHtml += `<div class="card"><div class="k"><img class="i" src="${OREURI.shiny_ore}">矿石合计</div><div class="v" style="font-size:18px">${oTxt}</div><div class="s">闪/流/星 = 闪耀/流光/星辉</div></div>`;
+  }
+  sHtml += card('总工时（未并行）', (Tt/1440).toFixed(1) + ' 天', Tt ? fmtT(Tt) + ' · 共 ' + totalSteps + ' 档次' : '暂无升级工时');
+  sHtml += card(NIGHT ? '工人线工时' : '工人线（含英雄）', (bT/1440).toFixed(1) + ' 天', `${WB} 工人并行 ≈ ${Math.ceil(dW)} 天`);
+  if (!NIGHT) sHtml += card(POTIONS ? '实验室（含药水）' : '实验室工时', dL.toFixed(1) + ' 天', POTIONS ? `每周 ${POTIONS} 瓶 · 原 ${rawLab.toFixed(1)} 天` : '单线程 · 不占工人');
+  sHtml += card('预计完工', eta ? ('≈ ' + Math.ceil(eta) + ' 天') : (filtered.length ? '已满 / 瞬时' : '0 天'),
+    eta ? `${dt.getMonth()+1}月${dt.getDate()}日 · ${bn}` : '无排队工时');
+  const overNow = maxReq > CAP;
+  sHtml += card('最高所需大本营', maxReq ? `${UNIT}${maxReq}` : '—',
+    maxReq ? (overNow ? `当前 ${UNIT}${CAP} 不足` : `当前 ${UNIT}${CAP} 可满足${filtered.length!==shown.length ? ' · 按筛选统计' : ''}`) : '暂无清单项目');
+  sumEl.innerHTML = sHtml;
+
+  let html = '';
+  if (!shown.length){
+    html = `<div class="empty">清单还是空的<br>用上方「分类 / 项目」选好建筑，填当前等级、目标等级和数量后点「＋ 加入计算」；<br>也可以去「数据表」点开任意一行明细，点「＋ 加入资源计算器」。</div>`;
+    wrap.innerHTML = html;
+    return;
+  }
+  html += `<div class="sec"><div class="sec-h"><h2>计算清单</h2><span>${filtered.length === shown.length ? shown.length + ' 行' : `筛选显示 ${filtered.length} / ${shown.length} 行`}</span>
+    <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+    <button class="chip sm" id="calcSetMaxBtn">全部目标设为当前${UNIT}上限</button>
+    <button class="chip sm" id="calcClearBtn">清空清单</button></div></div>`;
+  if (!filtered.length){
+    html += `<div class="empty">当前分类 / 资源 / 搜索筛选下没有清单行（清单本身还有 ${shown.length} 行，把分类调回「全部」即可看到）</div>`;
+  } else {
+    const rico = (r,v)=> v ? `${RESURI[r]?`<img class="g-ico" src="${RESURI[r]}">`:''}${fmtNum(v)}` : '<span class="dim">—</span>';
+    let sg=0,se=0,sd=0,st=0;
+    const trs = [];
+    for (const {row, idx, it, r} of calcRows){
+      sg+=r.g; se+=r.e; sd+=r.d; st+=r.t;
+      const mx = itemMaxLv(it);
+      const over = r.reqMax > CAP;
+      const unitT = r.qty ? r.t / r.qty : 0;
+      const reqTxt = r.reqMax ? `${UNIT}${r.reqMax}` : '—';
+      const reqSub = r.reqMax ? (r.reqMin && r.reqMin !== r.reqMax ? `<div class="mini-note">${UNIT}${r.reqMin} → ${UNIT}${r.reqMax}</div>` : (it.cat === '大本营' ? `<div class="mini-note">升至 ${UNIT}${row.tgt} 的前置</div>` : '')) : '';
+      const oreBits = [];
+      for (const [k,cn] of [['shiny_ore','闪'],['glowy_ore','流'],['starry_ore','星']]) if (r.ore[k]) oreBits.push(`${cn}${fmtNum(r.ore[k])}`);
+      if (r.gem) oreBits.push(`${GEM_URI?`<img class="g-ico" src="${GEM_URI}">`:''}${fmtNum(r.gem)}`);
+      const darkCell = (r.d || !oreBits.length) ? rico('暗重油', r.d) : oreBits.join(' ');
+      trs.push(`<tr class="calc-row" data-ci="${idx}" style="cursor:pointer" title="点击展开 / 收起逐级费用明细">
+        <td><div class="nm"><img src="${pickIcon(it, row.tgt)}"><div class="t"><b>${it.cn}</b><i>${it.cat} · ${it.en}</i></div></div></td>
+        <td class="c"><div class="inpw" style="gap:4px"><input class="calc-num sm" type="number" data-ci="${idx}" data-f="cur" min="0" max="${mx-1}" value="${row.cur}"><span class="arrow">→</span><input class="calc-num sm" type="number" data-ci="${idx}" data-f="tgt" min="1" max="${mx}" value="${row.tgt}"></div><div class="mini-note">满级 Lv${mx}</div></td>
+        <td class="c"><input class="calc-num sm" type="number" data-ci="${idx}" data-f="qty" min="1" max="999" value="${row.qty}"></td>
+        <td class="c">${r.steps}<div class="mini-note">${r.lvls.length} 级 × ${row.qty}</div></td>
+        <td class="cost">${rico('金币', r.g)}</td>
+        <td class="cost">${rico('圣水', r.e)}</td>
+        <td class="cost">${darkCell}</td>
+        <td>${fmtT(r.t)}${r.qty > 1 ? `<div class="mini-note">单座 ${fmtT(unitT)}</div>` : ''}</td>
+        <td class="c th-req ${over?'over':''}">${reqTxt}${reqSub}</td>
+        <td class="c"><button class="del-btn" data-del="${idx}">移除</button></td>
+      </tr>`);
+    }
+    trs.push(`<tr class="sub"><td>清单小计（${filtered.length} 行）</td><td class="c"></td><td class="c"></td><td class="c">${calcRows.reduce((a,x)=>a+x.r.steps,0)}</td>
+      <td>${rico('金币',sg)}</td><td>${rico('圣水',se)}</td><td>${rico('暗重油',sd)}</td><td>${fmtT(st)}</td><td class="c">最高 ${maxReq?UNIT+maxReq:'—'}</td><td></td></tr>`);
+    html += `<div class="tbl-wrap"><table class="vt" style="min-width:1180px"><colgroup><col><col style="width:160px"><col style="width:72px"><col style="width:84px"><col style="width:128px"><col style="width:128px"><col style="width:128px"><col style="width:130px"><col style="width:136px"><col style="width:70px"></colgroup>
+      <thead><tr><th>项目</th><th class="c">当前 → 目标</th><th class="c">数量</th><th class="c">升级档数</th><th class="r">金币</th><th class="r">圣水</th><th class="r">${NIGHT?'黑水 / 其他':'暗黑重油'}</th><th class="r">总时间</th><th class="c">所需${UNIT}</th><th class="c">操作</th></tr></thead>
+      <tbody>${trs.join('')}</tbody></table></div>`;
+  }
+  html += `<div class="prog-tip"><b>口径说明</b>：当前等级 0 表示未建造，会把 Lv1（建造费与建造时间）算到目标等级；当前 ≥1 时只算 <code>当前+1 … 目标</code> 这些级。<b>总时间</b>是未并行的工时总和，「预计完工」才按工人数并行折算（工人线 = 建筑/陷阱/英雄总工时 ÷ 工人数；实验室与宠物小屋各走各的单线程）。「所需${UNIT}」是该等级区间要求的最高${NIGHT ? ' BH' : '大本营'}等级，红色表示超过上方当前选择的 ${UNIT}${CAP}。同种建筑等级不一致时，分多行各填当前等级与数量即可，小计自动合并。</div>`;
+  wrap.innerHTML = html;
+
+  const maxBtn = document.getElementById('calcSetMaxBtn');
+  if (maxBtn) maxBtn.onclick = ()=>{
+    for (const row of CALC){
+      const it = ITEMS().find(x=>x.en===row.en); if (!it) continue;
+      const capMx = maxLvAt(it, capNow());
+      if (capMx > row.cur) row.tgt = capMx;
+      row.cur = Math.min(row.cur, row.tgt - 1);
+    }
+    saveCalc(); updateCalcResults();
+  };
+  const clrBtn = document.getElementById('calcClearBtn');
+  if (clrBtn) clrBtn.onclick = ()=>{
+    if (confirm('清空当前世界的资源计算清单？（不影响「我的进度」里填的等级）')){ CALC.length = 0; saveCalc(); updateCalcResults(); }
+  };
+  wrap.querySelectorAll('button[data-del]').forEach(b=>b.onclick = (e)=>{
+    e.stopPropagation();
+    CALC.splice(+b.dataset.del, 1); saveCalc(); updateCalcResults();
+  });
+  wrap.querySelectorAll('input[data-ci]').forEach(inp=>{
+    inp.oninput = ()=>{
+      const i = +inp.dataset.ci, f = inp.dataset.f, row = CALC[i];
+      if (!row) return;
+      const it = ITEMS().find(x=>x.en===row.en); if (!it) return;
+      const mx = itemMaxLv(it);
+      let v = parseInt(inp.value, 10);
+      if (isNaN(v)) return;
+      if (f === 'cur'){
+        row.cur = Math.max(0, Math.min(mx - 1, v));
+        if (row.tgt <= row.cur) row.tgt = Math.min(mx, row.cur + 1);
+        if (row.tgt <= row.cur) row.cur = Math.max(0, mx - 1);
+      } else if (f === 'tgt'){
+        row.tgt = Math.max(1, Math.min(mx, v));
+        if (row.cur >= row.tgt) row.cur = Math.max(0, row.tgt - 1);
+      } else if (f === 'qty'){
+        row.qty = Math.max(1, Math.min(999, v));
+      }
+      saveCalc();
+      calcRefocus = {i, f};
+      clearTimeout(deb);
+      deb = setTimeout(()=>{ updateCalcResults(); restoreCalcFocus(); }, 450);
+    };
+  });
+  wrap.querySelectorAll('tr.calc-row').forEach(tr=>{
+    tr.onclick = (e)=>{
+      if (e.target.closest('input,button')) return;
+      const next = tr.nextElementSibling;
+      if (next && next.classList.contains('detail')){ next.remove(); return; }
+      const row = CALC[+tr.dataset.ci];
+      const it = ITEMS().find(x=>x.en===row.en); if (!it) return;
+      const lvls = it.levels.filter(L => L.lv > row.cur && L.lv <= row.tgt);
+      let cg=0,ce=0,cd=0,ct=0;
+      const lines = lvls.map(L=>{
+        const c = L.cost||0, t = L.time||0;
+        if (L.res==='金币') cg+=c; else if (L.res==='圣水') ce+=c; else if (L.res==='暗重油') cd+=c;
+        ct += t;
+        const ic = L.ore ? Object.keys(L.ore).filter(k=>L.ore[k]>0).map(k=>`${OREURI[k]?`<img class="g-ico" src="${OREURI[k]}">`:''}${fmtNum(L.ore[k])}`).join(' ')
+          : `${RESURI[L.res]?`<img class="g-ico" src="${RESURI[L.res]}">`:''}${L.cost==null?'—':fmtNum(L.cost)}`;
+        return `<tr><td>Lv${L.lv}</td><td>${NIGHT?'BH':'TH'}${L.th||'—'}</td><td>${ic}</td><td>${fmtT(t)}</td></tr>`;
+      }).join('');
+      const d = document.createElement('tr');
+      d.className = 'detail';
+      d.innerHTML = `<td colspan="10"><div class="det">
+        <h4>${it.cn}：Lv${row.cur} → Lv${row.tgt} · 单座逐级费用（清单已按数量 × ${row.qty} 汇总；单座区间合计：金币 ${fmtNum(cg)}、圣水 ${fmtNum(ce)}、黑水 ${fmtNum(cd)}，用时 ${fmtT(ct)}）</h4>
+        <div class="tbl-scroll"><table class="mini"><thead><tr><th>升到等级</th><th>所需${NIGHT?' BH':'大本营'}</th><th>单座费用</th><th>单座时间</th></tr></thead><tbody>${lines || '<tr><td colspan="4">没有可升级的等级</td></tr>'}</tbody></table></div>
+      </div></td>`;
+      tr.after(d);
+    };
+  });
+}
+function restoreCalcFocus(){
+  if (!calcRefocus) return;
+  const el = document.querySelector(`input[data-ci="${calcRefocus.i}"][data-f="${calcRefocus.f}"]`);
+  if (el){ el.focus(); if (el.setSelectionRange){ try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){} } }
+  calcRefocus = null;
+}
+
 /* ---------- 明细 ---------- */
 const STAT_DEFS = [['hp','生命值'],['dps','秒伤'],['dmg','伤害'],['dur','持续'],['rad','范围'],['heal','治疗'],['cap','容量'],['prod','产量']];
 
@@ -771,7 +1129,8 @@ function detailHTML(it){
     return `<tr${cur}><td>${L.lv}</td><td>${UNIT}${L.th||'—'}</td><td>${costTxt}</td><td>${fmtT(L.time)}</td>${st}</tr>`;
   }).join('');
   const head = cols.map(([k,n])=>`<th>${n}</th>`).join('');
-  return `${sInfo.length?`<div class="stat-chips">${sInfo.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
+  return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button class="chip sm" data-calc-add="${it.en}">＋ 加入资源计算器</button><span class="dim" style="font-size:11.5px">带入上方输入的当前等级、目标等级与数量直接计算</span></div>
+    ${sInfo.length?`<div class="stat-chips">${sInfo.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
     ${strip?`<h4>各级外观</h4><div class="strip">${strip}</div>`:''}
     <h4>逐级明细${isTHView ? (PROG_MODE ? '（金色行为当前' + (NIGHT ? 'BH' : '大本营') + '下的最高等级）' : '（金色行为当前' + (NIGHT ? 'BH' : '大本营') + '可升等级）') : ''}</h4>
     <div class="tbl-scroll"><table class="mini"><thead><tr><th>等级</th><th>所需${NIGHT ? 'BH' : '大本营'}</th><th>费用</th><th>时间</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -809,8 +1168,15 @@ function refreshAll(){
   applyResSet(); renderWorld(); renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderPotions(); renderCat(); renderRes(); render();
 }
 function render(){
-  if (PROG_MODE) renderProg();
+  document.getElementById('sum').classList.toggle('calc-sum', CALC_MODE);
+  if (CALC_MODE) renderCalc();
+  else if (PROG_MODE) renderProg();
   else renderBrowse();
+  if (calcRefocus){
+    const el = document.querySelector(`input[data-ci="${calcRefocus.i}"][data-f="${calcRefocus.f}"]`);
+    if (el){ el.focus(); if (el.setSelectionRange){ try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){} } }
+    calcRefocus = null;
+  }
   if (refocus){
     const el = document.querySelector('input.lv-in[data-en="'+refocus.replace(/"/g,'')+'"]');
     if (el){ el.focus(); if (el.setSelectionRange){ try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){} } }
@@ -832,6 +1198,19 @@ function render(){
 })();
 
 document.getElementById('q').oninput = e=>{ Q = e.target.value.trim(); render(); };
+/* 委托绑定：明细行是展开时才动态插入的，也能命中 */
+document.addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-calc-add]');
+  if (!btn) return;
+  const it = ITEMS().find(x=>x.en === btn.dataset.calcAdd);
+  if (!it) return;
+  e.stopPropagation();
+  addCalcItem(it, true);
+  PROG_MODE = false; CALC_MODE = true; MODE = 'th';
+  CAT = '全部'; RESF = '全部'; Q = ''; document.getElementById('q').value = '';
+  renderMode(); applyModeUI(); renderCat(); renderRes(); render();
+  window.scrollTo({top:0, behavior:'smooth'});
+});
 /* 不导入文件，但阻止浏览器把拖进来的文件当网页直接打开 */
 window.addEventListener('dragover', e=> e.preventDefault());
 window.addEventListener('drop', e=> e.preventDefault());
