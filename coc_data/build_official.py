@@ -146,9 +146,12 @@ def add(name, cat, levels, res_default, lvkey_cost, lvkey_time, tdiv=60, _id=Non
             d = UNLOCK.get(name) or {}
             th = min(d) if d else None
         if th_floor: th = max(th or 0, th_floor)
-        if not c and not t and not upgrade: continue
+        # 城墙 Lv1 免费放置（build_cost=0, build_time=0），必须保留以支持「从未建造 Lv0 → LvN」计算
+        if not c and not t and not upgrade and name != 'Wall': continue
         rec = {'lv': L['level'], 'th': th, 'cost': c or None,
                'time': (t / tdiv) if t else None, 'res': res_default}
+        alt = L.get('alt_upgrade_resource')
+        if alt: rec['altRes'] = RES.get(alt, alt)
         if ore: rec['ore'] = ore
         rec.update(FIX.get((name, L['level']), {}))
         lv.append(rec)
