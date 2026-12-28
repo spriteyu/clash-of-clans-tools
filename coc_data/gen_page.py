@@ -326,13 +326,22 @@ const PET_CATS = ['宠物'];
 const FLEX_CATS = ['英雄装备', '宠物'];  // 升级只受铁匠铺/宠物小屋等级限制，不与大本营逐级绑定
 const HERO_CATS = ['英雄'];
 
-function fmt(n){
-  if (n==null) return '—';
-  if (n>=1e8) return (n/1e8).toFixed(2).replace(/\.?0+$/,'')+' 亿';
-  if (n>=1e4) return (n/1e4).toFixed(n>=1e6?0:1).replace(/\.0$/,'')+' 万';
-  return n.toLocaleString();
+function fmtWan(n){
+  if (n == null || isNaN(n)) return '—';
+  const neg = n < 0, a = Math.abs(n);
+  if (a < 10000) return n.toLocaleString();
+  let s;
+  if (Number.isInteger(a)){
+    const ip = Math.floor(a / 10000), rem = a % 10000;
+    const frac = rem ? String(rem).padStart(4, '0').replace(/0+$/, '') : '';
+    s = ip.toLocaleString() + (frac ? '.' + frac : '');
+  } else {
+    s = (a / 10000).toFixed(4).replace(/\.?0+$/, '');
+  }
+  return (neg ? '-' : '') + s + '万';
 }
-function fmtNum(n){ return n==null?'—':n.toLocaleString(); }
+function fmt(n){ return fmtWan(n); }
+function fmtNum(n){ return fmtWan(n); }
 function capBits(it, L){
   const b = [];
   if (L && L.cap!=null) b.push('容量 '+fmtNum(L.cap));
@@ -1158,7 +1167,7 @@ function updateCalcResults(){
     return Object.assign({}, x, {r});
   });
   const passOn = !!(passP(CALC_STORE.pass.b) || passP(CALC_STORE.pass.r));
-  const saveSub = (cur, raw) => (raw !== cur) ? `未折扣 ${fmt(raw)} · 省 ${fmt(raw-cur)}` : ('精确 ' + fmtNum(cur));
+  const saveSub = (cur, raw) => (raw !== cur) ? `原价 ${fmt(raw)} · 省 ${fmt(raw-cur)}` : '按清单逐级汇总';
   // 队列：与我的进度一致——建筑/陷阱/英雄占工人线，实验室与宠物小屋各自单线程
   const bT = Tt - Tlab - Tpet;
   const WB = curBuilders();
@@ -1172,8 +1181,8 @@ function updateCalcResults(){
   const card = (k,v,s,ic)=>`<div class="card"><div class="k">${ic||''}${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const ric = r => RESURI[r] ? `<img class="i" src="${RESURI[r]}">` : (r === '宝石' && GEM_URI ? `<img class="i" src="${GEM_URI}">` : '');
   let sHtml = '';
-  sHtml += card('金币合计', fmt(Tg), saveSub(Tg, TrawG) + (TflexInG ? `<br>含城墙可改圣水 ${fmt(TflexInG)}` : ''), ric('金币'));
-  sHtml += card(NIGHT ? '圣水合计（夜世界）' : '圣水合计', fmt(Te), saveSub(Te, TrawE) + (TflexInE ? `<br>含城墙圣水刷墙 ${fmt(TflexInE)}` : ''), ric('圣水'));
+  sHtml += card('金币合计', fmt(Tg), saveSub(Tg, TrawG) + (TflexInG ? `<br><span style="white-space:nowrap">城墙可改圣水 ${fmt(TflexInG)}</span>` : ''), ric('金币'));
+  sHtml += card(NIGHT ? '圣水合计（夜世界）' : '圣水合计', fmt(Te), saveSub(Te, TrawE) + (TflexInE ? `<br><span style="white-space:nowrap">城墙圣水刷墙 ${fmt(TflexInE)}</span>` : ''), ric('圣水'));
   if (NIGHT){
     if (Tgem) sHtml += card('宝石合计', fmtNum(Tgem), '特殊项目消耗', ric('宝石'));
   } else {
