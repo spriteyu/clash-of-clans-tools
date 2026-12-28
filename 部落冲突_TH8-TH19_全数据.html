@@ -195,6 +195,8 @@ select.calc-sel:focus,.calc-num:focus{border-color:var(--gold);box-shadow:0 0 0 
 .calc-num.sm{width:64px}
 .arrow{color:#8ea0bd;font-weight:700;padding:0 2px}
 .calc-ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;align-items:center}
+.calc-pass{margin-top:11px;padding-top:11px;border-top:1px dashed rgba(246,189,60,.22)}
+.calc-pass .calc-lab.gold{color:var(--gold2);font-weight:700}
 th.r, td.r{text-align:right}
 td.th-req{font-weight:600;color:#e8eefb}
 td.th-req.over{color:#ff8f8f}
@@ -760,8 +762,10 @@ function renderProg(){
 
 /* ---------- 资源计算器 ---------- */
 const CALC_KEY = 'coc_calc_plan_v1';
-let CALC_STORE = { home: [], bb: [] }, CALC = CALC_STORE.home;
+const PASS_PCTS = [0, 10, 15, 20];
+let CALC_STORE = { home: [], bb: [], pass: { b: 0, r: 0 } }, CALC = CALC_STORE.home;
 let calcRefocus = null;
+function passP(v){ const n = +v; return PASS_PCTS.includes(n) ? n : 0; }
 (function loadCalc(){
   try {
     const s = JSON.parse(localStorage.getItem(CALC_KEY) || 'null');
@@ -772,6 +776,7 @@ let calcRefocus = null;
           en:r.en, cur:Math.max(0, parseInt(r.cur,10)||0), tgt:Math.max(1, parseInt(r.tgt,10)||1), qty:Math.max(1, Math.min(999, parseInt(r.qty,10)||1))
         }));
       }
+      if (s.pass && typeof s.pass === 'object') CALC_STORE.pass = { b: passP(s.pass.b), r: passP(s.pass.r) };
     }
   } catch(e){}
   CALC = NIGHT ? CALC_STORE.bb : CALC_STORE.home;
@@ -796,18 +801,47 @@ function addCalcItem(it, useDefaults){
   CALC.push({ en: it.en, cur, tgt: itemDefaultTgt(it, cur), qty: countOf(it, capNow()) });
   saveCalc();
 }
+/* 黄金令牌口径：建筑工人加成 -> 建筑/陷阱/城墙资源费/英雄；研究加成 -> 实验室（含夜世界星空实验室）与宠物。
+   英雄装备只耗矿石，不吃令牌折扣；宝石与城墙戒指数量也不打折。 */
+function passKind(it){
+  if (it.cat === '英雄装备') return '';
+  return (PET_CATS.includes(it.cat) || LAB_CATS.includes(it.cat)) ? 'r' : 'b';
+}
+function boostCost(c, pct){
+  c = c || 0;
+  if (!pct || c <= 0) return c;
+  return Math.ceil(c * (100 - pct) / 100 - 1e-7);  // 费用小数向上取整，逐级算完再乘数量
+}
+function boostTime(m, pct){
+  m = m || 0;
+  if (!pct || m <= 0) return m;
+  const raw = m * (100 - pct) / 100;
+  if (m < 30) return Math.ceil(raw * 60 - 1e-7) / 60;       // 不足 30 分：仅小数秒向上取整（返回分钟，可为小数）
+  if (m <= 1440) return Math.floor(raw / 10 + 1e-7) * 10;   // 30 分–1 天：向下取整到 10 分钟
+  return Math.floor(raw / 60 + 1e-7) * 60;                  // 超过 1 天：向下取整到小时
+}
+function fmtCalcT(m){
+  if (m == null || m <= 0) return '—';
+  if (Math.abs(m - Math.round(m)) < 1e-8) return fmtT(m);
+  const s = Math.ceil(m * 60 - 1e-7), mi = Math.floor(s / 60), ss = s % 60;
+  return (mi ? mi + ' 分' : '') + (ss ? (mi ? ' ' : '') + ss + ' 秒' : '') || '不足 1 秒';
+}
 function calcRowCalc(it, row){
   const lvls = it.levels.filter(L => L.lv > row.cur && L.lv <= row.tgt);
   const qty = row.qty;
-  const r = {g:0,e:0,d:0,gem:0,t:0,steps:0,qty,lvls,ore:{shiny_ore:0,glowy_ore:0,starry_ore:0},reqMin:0,reqMax:0,w:0,lab:0,pet:0,hero:0};
+  const kind = passKind(it), pct = kind ? passP(CALC_STORE.pass[kind]) : 0;
+  const r = {g:0,e:0,d:0,gem:0,t:0,rawG:0,rawE:0,rawD:0,rawT:0,pct,kind,steps:0,qty,lvls,ore:{shiny_ore:0,glowy_ore:0,starry_ore:0},reqMin:0,reqMax:0,w:0,lab:0,pet:0,hero:0};
   for (const L of lvls){
-    const c = (L.cost || 0) * qty;
-    if (L.res === '金币') r.g += c;
-    else if (L.res === '圣水') r.e += c;
-    else if (L.res === '暗重油') r.d += c;
-    else if (L.res === '宝石') r.gem += (L.cost || 0) * qty;
+    const rawC = L.cost || 0, rawM = L.time || 0;
+    const unitC = (L.res === '金币' || L.res === '圣水' || L.res === '暗重油') ? boostCost(rawC, pct) : rawC;
+    const unitM = boostTime(rawM, pct);
+    const c = unitC * qty;
+    if (L.res === '金币'){ r.g += c; r.rawG += rawC * qty; }
+    else if (L.res === '圣水'){ r.e += c; r.rawE += rawC * qty; }
+    else if (L.res === '暗重油'){ r.d += c; r.rawD += rawC * qty; }
+    else if (L.res === '宝石') r.gem += rawC * qty;
     if (L.ore) for (const k in r.ore) if (L.ore[k]) r.ore[k] += L.ore[k] * qty;
-    r.t += (L.time || 0) * qty;
+    r.t += unitM * qty; r.rawT += rawM * qty;
     r.steps += qty;
     if (L.th){ r.reqMax = Math.max(r.reqMax, L.th); if (!r.reqMin) r.reqMin = L.th; }
   }
@@ -818,6 +852,21 @@ function calcRowCalc(it, row){
   return r;
 }
 let PICK_CAT = '全部', PICK_EN = '';
+function passSelOpts(v){ return PASS_PCTS.map(p=>`<option value="${p}" ${p===v?'selected':''}>${p ? p+'%' : '0%（未解锁）'}</option>`).join(''); }
+function passPanelHTML(){
+  const b = passP(CALC_STORE.pass.b), r = passP(CALC_STORE.pass.r);
+  return `<div class="calc-pass">
+    <div class="calc-bar">
+      <span class="calc-lab gold">黄金令牌</span>
+      <span class="calc-lab">建筑工人加成</span><select class="calc-sel" id="calcPassB" style="min-width:132px">${passSelOpts(b)}</select>
+      <span class="calc-lab">研究加成</span><select class="calc-sel" id="calcPassR" style="min-width:132px">${passSelOpts(r)}</select>
+      <button class="chip sm ${!b&&!r?'on':''}" id="calcPassNone">无折扣</button>
+      <button class="chip sm ${b===20&&r===20?'on':''}" id="calcPassMax">满档 20% 参考</button>
+      <span class="calc-lab" id="passStateNote" style="margin-left:auto;color:${b||r?'#f6bd3c':'#93a3be'}">${b||r ? `已计入：建筑 ${b}% · 研究 ${r}%` : '未计入令牌折扣'}</span>
+    </div>
+    <div class="tip-inline"><b>买令牌不是一上来就给 20%</b>：建筑工人加成与研究加成要在月度奖励路线上分 <b>10% → 15% → 20%</b> 三档解锁（且要手动领取对应档奖励），具体所需积分随赛季路线调整，以游戏内「特权 / Perks」页为准。加成只到当月月底，下月清零重解锁；本月买过令牌，下个月也不会继承折扣。这里按<b>你选的当前档位对清单里每一级都生效</b>做静态估算，不模拟月中逐步升档。建筑工人加成覆盖建筑、陷阱、城墙（资源费）、英雄；研究加成覆盖实验室（含星空实验室）与宠物；<b>英雄装备矿石、宝石、城墙戒指数量均不打折</b>。</div>
+  </div>`;
+}
 function calcPickerHTML(){
   return `<div class="calc-panel">
     <h3>添加升级项目 <span>当前等级填 0 表示未建造（从 Lv1 建到目标级）；同种建筑等级不一致可分行添加</span></h3>
@@ -831,7 +880,18 @@ function calcPickerHTML(){
       <button class="chip sm on" id="calcAddBtn" style="padding:6px 16px;font-weight:700">＋ 加入计算</button>
     </div>
     <div class="tip-inline">当前等级默认带入「我的进度」已填数值（未填则为 0）；目标等级默认取当前${NIGHT ? ' BH' : '大本营'}可达上限。填好后点「＋ 加入计算」。点击清单任意一行可展开每一级的费用、时间与所需${NIGHT ? ' BH' : '大本营'}。</div>
+    ${passPanelHTML()}
   </div>`;
+}
+function syncPassPanel(){
+  const b = passP(CALC_STORE.pass.b), r = passP(CALC_STORE.pass.r);
+  const bEl = document.getElementById('calcPassB'), rEl = document.getElementById('calcPassR');
+  if (bEl) bEl.value = String(b);
+  if (rEl) rEl.value = String(r);
+  const bn = document.getElementById('calcPassNone'), bm = document.getElementById('calcPassMax'), nt = document.getElementById('passStateNote');
+  if (bn) bn.classList.toggle('on', !b && !r);
+  if (bm) bm.classList.toggle('on', b === 20 && r === 20);
+  if (nt){ nt.textContent = (b || r) ? `已计入：建筑 ${b}% · 研究 ${r}%` : '未计入令牌折扣'; nt.style.color = (b || r) ? '#f6bd3c' : '#93a3be'; }
 }
 function bindCalcPicker(){
   const catEl = document.getElementById('calcPickCat'), itEl = document.getElementById('calcPickItem');
@@ -884,6 +944,10 @@ function bindCalcPicker(){
     saveCalc();
     updateCalcResults();
   };
+  document.getElementById('calcPassB').onchange = e=>{ CALC_STORE.pass.b = passP(e.target.value); saveCalc(); syncPassPanel(); updateCalcResults(); };
+  document.getElementById('calcPassR').onchange = e=>{ CALC_STORE.pass.r = passP(e.target.value); saveCalc(); syncPassPanel(); updateCalcResults(); };
+  document.getElementById('calcPassNone').onclick = ()=>{ CALC_STORE.pass = {b:0, r:0}; saveCalc(); syncPassPanel(); updateCalcResults(); };
+  document.getElementById('calcPassMax').onclick = ()=>{ CALC_STORE.pass = {b:20, r:20}; saveCalc(); syncPassPanel(); updateCalcResults(); };
 }
 
 function renderCalc(){
@@ -909,15 +973,19 @@ function updateCalcResults(){
   });
 
   let Tg=0,Te=0,Td=0,Tgem=0,Tt=0,Tlab=0,Tpet=0,maxReq=0,totalSteps=0;
+  let TrawG=0,TrawE=0,TrawD=0,TrawT=0;
   const Tore = {shiny_ore:0,glowy_ore:0,starry_ore:0};
   const calcRows = filtered.map(x=>{
     const r = calcRowCalc(x.it, x.row);
     Tg+=r.g; Te+=r.e; Td+=r.d; Tgem+=r.gem; Tt+=r.t;
+    TrawG+=r.rawG; TrawE+=r.rawE; TrawD+=r.rawD; TrawT+=r.rawT;
     Tlab+=r.lab; Tpet+=r.pet;
     Tore.shiny_ore+=r.ore.shiny_ore; Tore.glowy_ore+=r.ore.glowy_ore; Tore.starry_ore+=r.ore.starry_ore;
     maxReq = Math.max(maxReq, r.reqMax); totalSteps += r.steps;
     return Object.assign({}, x, {r});
   });
+  const passOn = !!(passP(CALC_STORE.pass.b) || passP(CALC_STORE.pass.r));
+  const saveSub = (cur, raw) => (raw !== cur) ? `未折扣 ${fmt(raw)} · 省 ${fmt(raw-cur)}` : ('精确 ' + fmtNum(cur));
   // 队列：与我的进度一致——建筑/陷阱/英雄占工人线，实验室与宠物小屋各自单线程
   const bT = Tt - Tlab - Tpet;
   const WB = curBuilders();
@@ -931,20 +999,21 @@ function updateCalcResults(){
   const card = (k,v,s,ic)=>`<div class="card"><div class="k">${ic||''}${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const ric = r => RESURI[r] ? `<img class="i" src="${RESURI[r]}">` : (r === '宝石' && GEM_URI ? `<img class="i" src="${GEM_URI}">` : '');
   let sHtml = '';
-  sHtml += card('金币合计', fmt(Tg), '精确 ' + fmtNum(Tg), ric('金币'));
-  sHtml += card(NIGHT ? '圣水合计（夜世界）' : '圣水合计', fmt(Te), '精确 ' + fmtNum(Te), ric('圣水'));
+  sHtml += card('金币合计', fmt(Tg), saveSub(Tg, TrawG), ric('金币'));
+  sHtml += card(NIGHT ? '圣水合计（夜世界）' : '圣水合计', fmt(Te), saveSub(Te, TrawE), ric('圣水'));
   if (NIGHT){
     if (Tgem) sHtml += card('宝石合计', fmtNum(Tgem), '特殊项目消耗', ric('宝石'));
   } else {
-    sHtml += card('暗黑重油合计', fmt(Td), '精确 ' + fmtNum(Td), ric('暗重油'));
+    sHtml += card('暗黑重油合计', fmt(Td), saveSub(Td, TrawD), ric('暗重油'));
   }
   const hasOre = Tore.shiny_ore || Tore.glowy_ore || Tore.starry_ore;
   if (hasOre){
     const oTxt = [['shiny_ore','闪'],['glowy_ore','流'],['starry_ore','星']].filter(([k])=>Tore[k]>0)
       .map(([k,n])=>`${n} ${fmtNum(Tore[k])}`).join('<br>');
-    sHtml += `<div class="card"><div class="k"><img class="i" src="${OREURI.shiny_ore}">矿石合计</div><div class="v" style="font-size:18px">${oTxt}</div><div class="s">闪/流/星 = 闪耀/流光/星辉</div></div>`;
+    sHtml += `<div class="card"><div class="k"><img class="i" src="${OREURI.shiny_ore}">矿石合计</div><div class="v" style="font-size:18px">${oTxt}</div><div class="s">${passOn?'令牌不打折<br>闪 / 流 / 星':'闪/流/星 = 闪耀/流光/星辉'}</div></div>`;
   }
-  sHtml += card('总工时（未并行）', (Tt/1440).toFixed(1) + ' 天', Tt ? fmtT(Tt) + ' · 共 ' + totalSteps + ' 档次' : '暂无升级工时');
+  sHtml += card('总工时（未并行）', (Tt/1440).toFixed(1) + ' 天',
+    (TrawT !== Tt ? `未折扣 ${fmtCalcT(TrawT)} · 省 ${fmtCalcT(TrawT-Tt)}` : (Tt ? fmtCalcT(Tt) + ' · 共 ' + totalSteps + ' 档次' : '暂无升级工时')));
   sHtml += card(NIGHT ? '工人线工时' : '工人线（含英雄）', (bT/1440).toFixed(1) + ' 天', `${WB} 工人并行 ≈ ${Math.ceil(dW)} 天`);
   if (!NIGHT) sHtml += card(POTIONS ? '实验室（含药水）' : '实验室工时', dL.toFixed(1) + ' 天', POTIONS ? `每周 ${POTIONS} 瓶 · 原 ${rawLab.toFixed(1)} 天` : '单线程 · 不占工人');
   sHtml += card('预计完工', eta ? ('≈ ' + Math.ceil(eta) + ' 天') : (filtered.length ? '已满 / 瞬时' : '0 天'),
@@ -989,7 +1058,7 @@ function updateCalcResults(){
         <td class="cost">${rico('金币', r.g)}</td>
         <td class="cost">${rico('圣水', r.e)}</td>
         <td class="cost">${darkCell}</td>
-        <td>${fmtT(r.t)}${r.qty > 1 ? `<div class="mini-note">单座 ${fmtT(unitT)}</div>` : ''}</td>
+        <td>${fmtCalcT(r.t)}${r.qty > 1 ? `<div class="mini-note">单座 ${fmtCalcT(unitT)}</div>` : ''}${r.rawT !== r.t ? `<div class="mini-note">原 ${fmtCalcT(r.rawT)}</div>` : ''}</td>
         <td class="c th-req ${over?'over':''}">${reqTxt}${reqSub}</td>
         <td class="c"><button class="del-btn" data-del="${idx}">移除</button></td>
       </tr>`);
@@ -1000,7 +1069,7 @@ function updateCalcResults(){
       <thead><tr><th>项目</th><th class="c">当前 → 目标</th><th class="c">数量</th><th class="c">升级档数</th><th class="r">金币</th><th class="r">圣水</th><th class="r">${NIGHT?'黑水 / 其他':'暗黑重油'}</th><th class="r">总时间</th><th class="c">所需${UNIT}</th><th class="c">操作</th></tr></thead>
       <tbody>${trs.join('')}</tbody></table></div>`;
   }
-  html += `<div class="prog-tip"><b>口径说明</b>：当前等级 0 表示未建造，会把 Lv1（建造费与建造时间）算到目标等级；当前 ≥1 时只算 <code>当前+1 … 目标</code> 这些级。<b>总时间</b>是未并行的工时总和，「预计完工」才按工人数并行折算（工人线 = 建筑/陷阱/英雄总工时 ÷ 工人数；实验室与宠物小屋各走各的单线程）。「所需${UNIT}」是该等级区间要求的最高${NIGHT ? ' BH' : '大本营'}等级，红色表示超过上方当前选择的 ${UNIT}${CAP}。同种建筑等级不一致时，分多行各填当前等级与数量即可，小计自动合并。</div>`;
+  html += `<div class="prog-tip"><b>口径说明</b>：当前等级 0 表示未建造，会把 Lv1（建造费与建造时间）算到目标等级；当前 ≥1 时只算 <code>当前+1 … 目标</code> 这些级。<b>总时间</b>是未并行的工时总和，「预计完工」才按工人数并行折算（工人线 = 建筑/陷阱/英雄总工时 ÷ 工人数；实验室与宠物小屋各走各的单线程）。「所需${UNIT}」是该等级区间要求的最高${NIGHT ? ' BH' : '大本营'}等级，红色表示超过上方当前选择的 ${UNIT}${CAP}。同种建筑等级不一致时，分多行各填当前等级与数量即可，小计自动合并。<br><b>黄金令牌规则</b>：本页按上方所选「建筑工人 / 研究加成」档位折算每一级的费用与时间（费用逐级向上取整后乘数量；时间 &lt;30 分精确到秒、30 分–1 天向下取整 10 分钟、&gt;1 天向下取整到小时），实验室再叠加研究药水折算。真实对局里：① 升级<b>开工瞬间锁价格</b>，之后解锁更高档位不退已扣资源；② 解锁更高档位时，只有当「新折扣后的完整时长」短于「当前剩余时长」才会压缩剩余时间（可能看起来像进度条回退），否则不变；③ 月底令牌失效不会拉长已在跑的剩余时间，但失效后新开的升级恢复原价原时，且下月需重新解锁档位。因此跨档排队时，把已解锁的实际档位填进去，结果才是对后续新开工那一批的估算。</div>`;
   wrap.innerHTML = html;
 
   const maxBtn = document.getElementById('calcSetMaxBtn');
@@ -1053,19 +1122,23 @@ function updateCalcResults(){
       const row = CALC[+tr.dataset.ci];
       const it = ITEMS().find(x=>x.en===row.en); if (!it) return;
       const lvls = it.levels.filter(L => L.lv > row.cur && L.lv <= row.tgt);
+      const pk = passKind(it), bpct = pk ? passP(CALC_STORE.pass[pk]) : 0;
       let cg=0,ce=0,cd=0,ct=0;
       const lines = lvls.map(L=>{
-        const c = L.cost||0, t = L.time||0;
+        const rawC = L.cost||0, rawT = L.time||0;
+        const c = (L.res==='金币'||L.res==='圣水'||L.res==='暗重油') ? boostCost(rawC, bpct) : rawC;
+        const t = boostTime(rawT, bpct);
         if (L.res==='金币') cg+=c; else if (L.res==='圣水') ce+=c; else if (L.res==='暗重油') cd+=c;
         ct += t;
-        const ic = L.ore ? Object.keys(L.ore).filter(k=>L.ore[k]>0).map(k=>`${OREURI[k]?`<img class="g-ico" src="${OREURI[k]}">`:''}${fmtNum(L.ore[k])}`).join(' ')
-          : `${RESURI[L.res]?`<img class="g-ico" src="${RESURI[L.res]}">`:''}${L.cost==null?'—':fmtNum(L.cost)}`;
-        return `<tr><td>Lv${L.lv}</td><td>${NIGHT?'BH':'TH'}${L.th||'—'}</td><td>${ic}</td><td>${fmtT(t)}</td></tr>`;
+        const costHtml = L.ore ? Object.keys(L.ore).filter(k=>L.ore[k]>0).map(k=>`${OREURI[k]?`<img class="g-ico" src="${OREURI[k]}">`:''}${fmtNum(L.ore[k])}`).join(' ')
+          : `${RESURI[L.res]?`<img class="g-ico" src="${RESURI[L.res]}">`:''}${L.cost==null?'—':fmtNum(c)}${c!==rawC?`<span class="dim" style="text-decoration:line-through;margin-left:5px;font-size:11px">${fmtNum(rawC)}</span>`:''}`;
+        const tHtml = `${fmtCalcT(t)}${t!==rawT?`<div class="mini-note">原 ${fmtCalcT(rawT)}</div>`:''}`;
+        return `<tr><td>Lv${L.lv}</td><td>${NIGHT?'BH':'TH'}${L.th||'—'}</td><td>${costHtml}</td><td>${tHtml}</td></tr>`;
       }).join('');
       const d = document.createElement('tr');
       d.className = 'detail';
       d.innerHTML = `<td colspan="10"><div class="det">
-        <h4>${it.cn}：Lv${row.cur} → Lv${row.tgt} · 单座逐级费用（清单已按数量 × ${row.qty} 汇总；单座区间合计：金币 ${fmtNum(cg)}、圣水 ${fmtNum(ce)}、黑水 ${fmtNum(cd)}，用时 ${fmtT(ct)}）</h4>
+        <h4>${it.cn}：Lv${row.cur} → Lv${row.tgt} · 单座逐级明细（${bpct ? `已按${pk==='r'?'研究':'建筑工人'}加成 ${bpct}% 折算，划线为原价` : '未计入令牌折扣'}；清单已按数量 × ${row.qty} 汇总。单座区间合计：金币 ${fmtNum(cg)}、圣水 ${fmtNum(ce)}、黑水 ${fmtNum(cd)}，用时 ${fmtT(ct)}）</h4>
         <div class="tbl-scroll"><table class="mini"><thead><tr><th>升到等级</th><th>所需${NIGHT?' BH':'大本营'}</th><th>单座费用</th><th>单座时间</th></tr></thead><tbody>${lines || '<tr><td colspan="4">没有可升级的等级</td></tr>'}</tbody></table></div>
       </div></td>`;
       tr.after(d);
