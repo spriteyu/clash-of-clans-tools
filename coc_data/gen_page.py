@@ -326,6 +326,7 @@ const BBCATS = ['大本营','防御','陷阱','资源','军队','兵种','英雄
 const UNIT_CATS = ['兵种','暗黑兵种','法术','暗黑法术','攻城器械','宠物','英雄','英雄装备'];
 const LAB_CATS = ['兵种','暗黑兵种','法术','暗黑法术','攻城器械'];
 const PET_CATS = ['宠物'];
+const FLEX_CATS = ['英雄装备', '宠物'];  // 升级只受铁匠铺/宠物小屋等级限制，不与大本营逐级绑定
 const HERO_CATS = ['英雄'];
 
 function fmt(n){
@@ -406,7 +407,7 @@ function pickIcon(it, lv){
   for (const n of nums) if (n <= lv) k = n;
   return uri(it.icons[String(k)]);
 }
-function rowsOf(it, th, all){ return it.levels.filter(L => all || L.th === th); }
+function rowsOf(it, th, all){ return it.levels.filter(L => all || (FLEX_CATS.includes(it.cat) ? (L.th||99) <= th : L.th === th)); }
 function countOf(it, th){ const c = it.count && it.count[String(th)]; return c || 1; }
 function maxLvAt(it, th){ let m = 0; for (const L of it.levels) if ((L.th||99) <= th && L.lv > m) m = L.lv; return m; }
 function ITEMS(){ return NIGHT ? BB.items : D.items; }
@@ -669,7 +670,8 @@ function renderBrowse(){
     const money = [['金币',sumG],['圣水',sumE],['暗重油',sumD]].filter(x=>x[1]>0)
       .map(x=>`${RESURI[x[0]]?`<img class="g-ico" src="${RESURI[x[0]]}">`:''}${fmt(x[1])}`).join(' / ') || '—';
     body.push(`<tr class="sub"><td>${cat} 小计</td><td></td><td></td><td></td><td></td><td>${money}</td><td>${fmtT(sumT)}</td></tr>`);
-    html += `<div class="sec"><div class="sec-h"><h2>${cat}</h2><span>${list.length} 项</span></div>
+    const flexTip = (!all && FLEX_CATS.includes(cat)) ? `<span title="这类升级只受铁匠铺 / 宠物小屋等级限制，不随大本营逐级解锁">可达全段</span>` : '';
+    html += `<div class="sec"><div class="sec-h"><h2>${cat}</h2><span>${list.length} 项</span>${flexTip}</div>
       <div class="tbl-wrap"><table class="vt"><colgroup><col><col style="width:146px"><col style="width:156px"><col style="width:128px"><col style="width:70px"><col style="width:156px"><col style="width:124px"></colgroup>
       <thead><tr><th>项目</th><th class="c">等级</th><th>费用</th><th>时间</th><th class="c">数量</th><th>小计</th><th>总时间</th></tr></thead>
       <tbody>${body.join('')}</tbody></table></div></div>`;
@@ -973,7 +975,7 @@ function detailHTML(it){
   const vilLvs = VILLAGE_MODE ? snapLvSet(it) : null;
   const rows = lvs.map(L=>{
     // 数据表：当前大本营可升的等级段；我的进度：当前大本营下的最高等级；村庄数据：村里现有的等级
-    const hit = VILLAGE_MODE ? !!(vilLvs && vilLvs[L.lv]) : (isTHView && (PROG_MODE ? L.lv === maxAtTH : L.th === CAP));
+    const hit = VILLAGE_MODE ? !!(vilLvs && vilLvs[L.lv]) : (isTHView && (PROG_MODE ? L.lv === maxAtTH : (FLEX_CATS.includes(it.cat) ? (L.th||0) <= CAP : L.th === CAP)));
     const cur = hit ? ' class="cur"' : '';
     let costTxt;
     if (L.ore){
