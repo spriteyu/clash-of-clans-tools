@@ -41,10 +41,12 @@ box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,205,90,.32),0 0 40px rg
 .hero h1{font-size:27px;font-weight:800;letter-spacing:1px;line-height:1.25}
 .hero h1 b{background:linear-gradient(180deg,#ffe49c,#f0a92c);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{color:#9cabc4;font-size:12.5px;margin-top:8px;line-height:1.6;max-width:720px}
-.hero .stat{display:grid;grid-template-columns:repeat(3,minmax(104px,1fr));gap:9px;margin-top:0;margin-left:auto}
+.hero-txt{flex:1;min-width:0}
+.hero .stat{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-top:12px;margin-left:0}
 .hero .stat div{font-size:11px;color:#93a3be;background:rgba(255,255,255,.035);
 border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:8px 11px;text-align:left;backdrop-filter:blur(6px)}
-.hero .stat b{display:block;font-size:18px;color:var(--gold2);font-weight:700;letter-spacing:.3px;margin-bottom:1px}
+.hero .stat b{display:block;font-size:18px;color:var(--gold2);font-weight:700;letter-spacing:.3px;margin-bottom:1px;white-space:nowrap}
+#heroStat div:last-child b{font-size:15px;letter-spacing:0}
 
 /* ---------- 方案 A：非吸顶导航条 + 双行吸顶筛选 ---------- */
 .nav-strip{border-bottom:1px solid var(--line);background:rgba(16,24,38,.92);padding:11px 0}
@@ -280,6 +282,9 @@ padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px
   .hero-in{flex-wrap:wrap;gap:16px}
   .hero img{width:120px;height:auto;border-radius:12px}
   .hero .stat{margin-left:0;width:100%}
+}
+@media (max-width:820px){
+  .hero .stat{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hero h1{font-size:22px}
 }
 """
@@ -296,7 +301,7 @@ HTML = r"""<!DOCTYPE html>
 <body>
 <div class="hero"><div class="wrap hero-in">
   <img src="__LOGO__" alt="Clash of Clans">
-  <div>
+  <div class="hero-txt">
     <h1>部落冲突 <b>TH8 → TH19</b> 全量升级数据</h1>
     <p>国际服 · 主世界 TH8–TH19 + 夜世界 BH1–BH10 · 逐级费用用时与属性 · 资源与工期计算器</p>
     <div class="stat" id="heroStat"></div>
