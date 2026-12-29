@@ -44,12 +44,39 @@ box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,205,90,.32),0 0 40px rg
 border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:8px 11px;text-align:left;backdrop-filter:blur(6px)}
 .hero .stat b{display:block;font-size:18px;color:var(--gold2);font-weight:700;letter-spacing:.3px;margin-bottom:1px}
 
-/* ---------- 控制面板 ---------- */
-.ctrl{position:sticky;top:0;z-index:40;background:rgba(11,16,24,.88);backdrop-filter:blur(14px);
-border-bottom:1px solid var(--line);padding:13px 0 13px;box-shadow:0 10px 28px rgba(0,0,0,.32)}
+/* ---------- 方案 A：非吸顶导航条 + 双行吸顶筛选 ---------- */
+.nav-strip{border-bottom:1px solid var(--line);background:rgba(16,24,38,.92);padding:11px 0}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.nav-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.seg-row{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.035);
+border:1px solid rgba(148,170,205,.14);border-radius:11px;padding:3px}
+.seg-row .chip{border:none;background:transparent;border-radius:8px;padding:4px 12px;font-size:12.5px}
+.seg-row .chip:hover{transform:none}
+.nav-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+.prog-params{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.prog-params .row{margin-top:0}
+.prog-params #bldRow .lab,.prog-params #potionRow .lab{width:34px;min-width:34px;padding:0;text-align:left}
+#bldRow #btnReset{margin-left:6px}
+.prog-params .lab{min-width:auto;padding:0 4px}
+.ctrl{position:sticky;top:0;z-index:40;background:rgba(11,16,24,.92);backdrop-filter:blur(14px);
+border-bottom:1px solid var(--line);padding:9px 0 8px;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.ctrl-in{display:flex;flex-direction:column;gap:7px}
 .row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-.row+.row{margin-top:9px}
 .lab{font-size:12px;color:#7f8ea8;min-width:64px;flex:none;font-weight:600;letter-spacing:.5px}
+.scope-line{display:flex;align-items:center;gap:10px;min-width:0}
+#thRow{flex:1;min-width:0;display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+#thRow .th-b{flex:1 1 0;min-width:0;padding:5px 4px;border-radius:8px;font-size:12.5px}
+#resRow{flex:none;display:flex;align-items:center;gap:6px}
+#resChips{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}
+#resRow .chip.sm{padding:4px 9px;font-size:12px;gap:3px}
+.cat-strip-wrap{position:relative;min-width:0}
+#catRow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;
+scrollbar-width:none;-ms-overflow-style:none;padding:1px 1px 2px}
+#catRow::-webkit-scrollbar{display:none}
+#catRow .chip{flex:none}
+.cat-strip-wrap.can-scroll::after{content:'›';position:absolute;right:0;top:0;bottom:2px;width:30px;
+display:flex;align-items:center;justify-content:flex-end;padding-right:4px;font-size:18px;color:var(--gold2);
+background:linear-gradient(90deg,transparent,rgba(11,16,24,.96) 55%);pointer-events:none}
 .th-b,.chip{cursor:pointer;border:1px solid rgba(148,170,205,.14);background:rgba(255,255,255,.03);color:#b6c3d9;
 border-radius:9px;padding:5px 12px;font-size:13px;transition:all .16s ease;white-space:nowrap;
 display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;line-height:1.45}
@@ -58,14 +85,13 @@ display:inline-flex;align-items:center;justify-content:center;gap:6px;font-famil
 .th-b.on{background:linear-gradient(180deg,#ffd164,#e8a21d);border-color:#ffcf5c;color:#261a00;font-weight:700;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 14px rgba(245,185,66,.28);transform:none}
 .th-b.lock{opacity:.35}
-.th-b.all-btn{margin-left:12px;border-radius:999px}
 .chip.on{background:rgba(246,189,60,.13);border-color:rgba(246,189,60,.6);color:var(--gold2);font-weight:600}
-/* 主模式切换：实心金突出 */
-#modeRow button[data-m]{border-radius:9px;padding:5px 15px;font-size:13px}
+/* 主模式切换：分段控件内实心金突出 */
+#modeRow button[data-m]{border-radius:8px;padding:4px 13px;font-size:12.5px}
 #modeRow button[data-m].on{background:linear-gradient(180deg,#ffd164,#e8a21d);border-color:#ffcf5c;color:#261a00;font-weight:700;
-box-shadow:0 3px 12px rgba(245,185,66,.22)}
-#worldRow .chip{padding:5px 14px;border-radius:9px;font-size:12.5px}
-#worldRow .chip.on{border-color:rgba(91,156,248,.6);background:rgba(91,156,248,.14);color:#8cc2ff}
+box-shadow:0 2px 10px rgba(245,185,66,.2)}
+#worldRow .chip{padding:4px 12px;border-radius:8px;font-size:12.5px}
+#worldRow .chip.on{border-color:transparent;background:rgba(91,156,248,.2);color:#8cc2ff;font-weight:600}
 .c-ico{width:18px;height:18px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .c-grid{width:4px;height:4px;flex:none;background:#8ea0bd;box-shadow:6px 0 #8ea0bd,0 6px #8ea0bd,6px 6px #8ea0bd;margin:0 7px 6px 0}
 input[type=search]{background:rgba(255,255,255,.04);border:1px solid rgba(148,170,205,.18);color:var(--txt);border-radius:999px;
@@ -73,7 +99,9 @@ padding:6px 14px 6px 32px;font-size:12.5px;width:230px;outline:none;font-family:
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a99b4' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
 background-repeat:no-repeat;background-position:11px center}
 input[type=search]::placeholder{color:#65738c}
+#q{width:220px}
 input[type=search]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(246,189,60,.14);width:260px}
+#q:focus{width:260px}
 .hide{display:none!important}
 
 /* ---------- 提示与汇总卡 ---------- */
@@ -225,10 +253,23 @@ padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px
 .foot-body b{color:#aebdd6}
 .foot-body code{background:#0d1420;border-radius:4px;padding:0 4px}
 .foot-bottom{margin-top:14px;color:#58657d;font-size:11.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media (max-width:980px){
+  .scope-line{flex-wrap:wrap;gap:7px}
+  #thRow{flex-basis:100%}
+  #resRow{margin-left:auto}
+}
 @media (max-width:640px){
   .wrap{padding:0 12px}
   .th-b,.chip.sm{padding:4px 9px;font-size:12px}
-  #resRow input[type=search]{flex:1;min-width:170px;width:auto}
+  #thRow{overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  #thRow::-webkit-scrollbar{display:none}
+  #thRow .th-b{flex:0 0 auto;min-width:48px;padding:4px 8px}
+  .nav-in{gap:8px}
+  .nav-left{gap:6px}
+  .seg-row .chip{padding:4px 9px;font-size:12px}
+  #modeRow button[data-m]{padding:4px 9px;font-size:12px}
+  .nav-right{margin-left:0;width:100%}
+  #q,#q:focus{width:100%!important;flex:1}
   .hero .stat{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hero .stat div{padding:7px 8px}
   .hero .stat b{font-size:15px}
@@ -251,23 +292,37 @@ padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px
   </div>
 </div></div>
 
-<div class="ctrl"><div class="wrap">
-  <div class="row" id="worldRow"><span class="lab">世界</span>
-    <button class="chip sm" data-w="home" title="家乡主世界：TH8–TH19">主世界（家乡）</button>
-    <button class="chip sm" data-w="bb" title="建筑大师基地（夜世界）：BH1–BH10，独立数据，不与主世界混淆">建筑大师基地（夜世界）</button>
+<div class="nav-strip"><div class="wrap">
+  <div class="nav-in">
+    <div class="nav-left">
+      <div class="seg-row" id="worldRow">
+        <button class="chip sm" data-w="home" title="家乡主世界：TH8–TH19">主世界（家乡）</button>
+        <button class="chip sm" data-w="bb" title="建筑大师基地（夜世界）：BH1–BH10，独立数据，不与主世界混淆">建筑大师基地（夜世界）</button>
+      </div>
+      <div class="seg-row" id="modeRow">
+        <button class="chip sm on" data-m="browse">数据表</button>
+        <button class="chip sm" data-m="prog">我的进度</button>
+        <button class="chip sm" data-m="calc" title="输入当前等级、目标等级与数量，计算金币/圣水/黑水、升级时间、工人数折算工期与所需大本营等级">资源计算器</button>
+        <button class="chip sm" data-m="all" title="不按大本营筛选，一次查看 TH8–TH19 全部等级行">全部等级表</button>
+      </div>
+    </div>
+    <div class="nav-right">
+      <button class="chip sm" id="btnClearFilter" title="清空分类、资源筛选和搜索关键词">重置筛选</button>
+      <input type="search" id="q" placeholder="搜索中文 / 英文名称…">
+    </div>
   </div>
-  <div class="row" id="modeRow"><span class="lab">模式</span>
-    <button class="chip sm on" data-m="browse">数据表</button>
-    <button class="chip sm" data-m="prog">我的进度</button>
-    <button class="chip sm" data-m="calc" title="输入当前等级、目标等级与数量，计算金币/圣水/黑水、升级时间、工人数折算工期与所需大本营等级">资源计算器</button>
+  <div class="prog-params" id="progParams">
+    <div class="row hide" id="bldRow"><span class="lab">工人</span></div>
+    <div class="row hide" id="potionRow"><span class="lab">药水</span></div>
   </div>
-  <div class="row" id="thRow"><span class="lab">大本营</span></div>
-  <div class="row" id="bldRow"><span class="lab">工人</span></div>
-  <div class="row" id="potionRow"><span class="lab">药水</span></div>
-  <div class="row" id="catRow"><span class="lab">分类</span></div>
-  <div class="row" id="resRow"><span class="lab">资源</span><span class="row" id="resChips" style="gap:8px"></span>
-    <span style="flex:1"></span>
-    <input type="search" id="q" placeholder="搜索中文 / 英文名称…"></div>
+</div></div>
+
+<div class="ctrl"><div class="wrap ctrl-in">
+  <div class="scope-line">
+    <div id="thRow"></div>
+    <div id="resRow"><span id="resChips"></span></div>
+  </div>
+  <div class="cat-strip-wrap" id="catStripWrap"><div id="catRow"></div></div>
 </div></div>
 
 <div class="wrap">
@@ -420,16 +475,29 @@ function applyModeUI(){
   const showQ = PROG_MODE || CALC_MODE;
   document.getElementById('bldRow').classList.toggle('hide', !showQ || NIGHT);
   document.getElementById('potionRow').classList.toggle('hide', !showQ || NIGHT);
-  document.getElementById('resChips').classList.toggle('hide', PROG_MODE);
-  document.querySelector('#resRow .lab').classList.toggle('hide', PROG_MODE);
+  document.getElementById('progParams').style.marginTop = (showQ && !NIGHT) ? '9px' : '0';
+  document.getElementById('resRow').classList.toggle('hide', PROG_MODE);
+  const allBtn = document.querySelector('#modeRow button[data-m="all"]');
+  if (allBtn) allBtn.classList.toggle('hide', PROG_MODE || CALC_MODE);
   const rs = document.getElementById('btnReset');
   if (rs) rs.classList.toggle('hide', !PROG_MODE);
   syncStickyOffsets();
+}
+function syncCatOverflow(){
+  const box = document.getElementById('catRow'), wrap = document.getElementById('catStripWrap');
+  if (box && wrap) wrap.classList.toggle('can-scroll', box.scrollWidth > box.clientWidth + 6);
+}
+function scrollChipIntoView(box, el){
+  if (!box || !el || box.scrollWidth <= box.clientWidth + 1) return;
+  const br = box.getBoundingClientRect(), er = el.getBoundingClientRect();
+  if (er.left < br.left + 4) box.scrollLeft -= (br.left + 12 - er.left);
+  else if (er.right > br.right - 22) box.scrollLeft += (er.right - (br.right - 28));
 }
 let floatHeadEl = null, floatHeadTblKey = '';
 function syncStickyOffsets(){
   const c = document.querySelector('.ctrl');
   if (c) document.documentElement.style.setProperty('--ctrlH', Math.round(c.getBoundingClientRect().height) + 'px');
+  syncCatOverflow();
   syncFloatHead();
 }
 function syncFloatHead(){
@@ -507,13 +575,14 @@ function renderWorld(){
   });
 }
 function renderMode(){
+  const curM = CALC_MODE ? 'calc' : (PROG_MODE ? 'prog' : (MODE === 'all' ? 'all' : 'browse'));
   document.querySelectorAll('#modeRow button[data-m]').forEach(b=>{
-    b.classList.toggle('on', b.dataset.m === (CALC_MODE ? 'calc' : (PROG_MODE ? 'prog' : 'browse')));
+    b.classList.toggle('on', b.dataset.m === curM);
     b.onclick = ()=>{
       const m = b.dataset.m;
       PROG_MODE = m === 'prog';
       CALC_MODE = m === 'calc';
-      if (PROG_MODE || CALC_MODE){ MODE = 'th'; }
+      MODE = m === 'all' ? 'all' : 'th';
       if (PROG_MODE){ RESF = '全部'; }
       renderMode(); applyModeUI(); renderTH(); renderRes(); render();
     };
@@ -522,28 +591,27 @@ function renderMode(){
 }
 function renderTH(){
   const box = document.getElementById('thRow');
-  const lab = PROG_MODE ? '我是' : '大本营';
-  let h = `<span class="lab">${lab}</span>`;
+  const showOn = PROG_MODE || MODE === 'th';
+  let h = '';
   if (NIGHT){
-    for (let b=1;b<=10;b++) h += `<button class="th-b ${b===BH&&(PROG_MODE||MODE==='th')?'on':''}" data-bh="${b}">BH${b}</button>`;
+    for (let b=1;b<=10;b++) h += `<button class="th-b ${b===BH&&showOn?'on':''}" data-bh="${b}">BH${b}</button>`;
   } else {
-    for (let t=8;t<=19;t++) h += `<button class="th-b ${t===TH&&(PROG_MODE||MODE==='th')?'on':''}" data-th="${t}">TH${t}</button>`;
+    for (let t=8;t<=19;t++) h += `<button class="th-b ${t===TH&&showOn?'on':''}" data-th="${t}">TH${t}</button>`;
   }
-  if (!PROG_MODE && !CALC_MODE) h += `<button class="th-b all-btn ${MODE==='all'?'on':''}" data-all="1">全部等级表</button>`;
   box.innerHTML = h;
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    if (b.dataset.all){ MODE='all'; }
-    else if (b.dataset.bh){ MODE='th'; BH=+b.dataset.bh; }
-    else { MODE='th'; TH=+b.dataset.th; }
-    saveProg(); renderTH(); render();
+    if (b.dataset.bh){ BH=+b.dataset.bh; } else { TH=+b.dataset.th; }
+    MODE = 'th';
+    saveProg(); renderMode(); applyModeUI(); renderTH(); render();
   });
+  requestAnimationFrame(()=>scrollChipIntoView(box, box.querySelector('button.on')));
 }
 function renderBuilders(){
   const box = document.getElementById('bldRow');
   let h = '<span class="lab">工人</span>';
   // 工人上限 6：5 座工人小屋 + B.O.B 控制小屋（第 6 个，夜世界解锁）
   for (let i=2;i<=6;i++) h += `<button class="chip sm ${i===BUILDERS?'on':''}" data-b="${i}" title="${i===6?'5 座工人小屋 + B.O.B 小屋（第 6 个工人）':''}">${i}</button>`;
-  h += `<span style="flex:1"></span><button class="chip sm" id="btnReset" title="清空已填等级">清零</button>`;
+  h += `<button class="chip sm" id="btnReset" title="清空已填等级">清零</button>`;
   box.innerHTML = h;
   box.querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{ BUILDERS=+b.dataset.b; saveProg(); renderBuilders(); render(); });
   const rs = document.getElementById('btnReset');
@@ -563,7 +631,7 @@ function renderPotions(){
 }
 function renderCat(){
   const box = document.getElementById('catRow');
-  let h = '<span class="lab">分类</span>';
+  let h = '';
   const all = ['全部', ...CATSOF()];
   const catIc = {};
   for (const it of ITEMS()) if (!catIc[it.cat] && it.icons && Object.keys(it.icons).length) catIc[it.cat] = pickIcon(it, it.levels.length ? it.levels[it.levels.length-1].lv : 1);
@@ -573,6 +641,8 @@ function renderCat(){
   }
   box.innerHTML = h;
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ CAT=b.dataset.c; renderCat(); render(); });
+  syncCatOverflow();
+  requestAnimationFrame(()=>{ scrollChipIntoView(box, box.querySelector('button.on')); syncCatOverflow(); });
 }
 function renderRes(){
   const box = document.getElementById('resChips');
@@ -1515,6 +1585,10 @@ function render(){
 })();
 
 document.getElementById('q').oninput = e=>{ Q = e.target.value.trim(); render(); };
+document.getElementById('btnClearFilter').onclick = ()=>{
+  CAT = '全部'; RESF = '全部'; Q = ''; document.getElementById('q').value = '';
+  renderCat(); renderRes(); render();
+};
 /* 委托绑定：明细行是展开时才动态插入的，也能命中 */
 document.addEventListener('click', e=>{
   const btn = e.target.closest('button[data-calc-add]');
