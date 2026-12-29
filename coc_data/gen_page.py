@@ -35,14 +35,14 @@ radial-gradient(1100px 420px at 50% 120%,rgba(28,90,160,.22),transparent 70%),
 linear-gradient(180deg,#131b2b 0%,#0c121d 100%)}
 .hero::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
 background:linear-gradient(90deg,transparent,rgba(246,189,60,.55),transparent)}
-.hero-in{display:flex;align-items:center;gap:26px;padding:28px 0 26px;position:relative;z-index:1}
+.hero-in{display:flex;flex-wrap:wrap;align-items:center;gap:18px 26px;padding:26px 0 24px;position:relative;z-index:1}
 .hero img{width:172px;height:auto;border-radius:14px;flex:none;
 box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,205,90,.32),0 0 40px rgba(245,185,66,.14)}
-.hero h1{font-size:27px;font-weight:800;letter-spacing:1px;line-height:1.25}
+.hero h1{font-size:27px;font-weight:800;letter-spacing:1px;line-height:1.25;text-wrap:balance}
 .hero h1 b{background:linear-gradient(180deg,#ffe49c,#f0a92c);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{color:#9cabc4;font-size:12.5px;margin-top:8px;line-height:1.6;max-width:720px}
 .hero-txt{flex:1;min-width:0}
-.hero .stat{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-top:12px;margin-left:0}
+.hero .stat{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;flex:1 1 100%;margin:0}
 .hero .stat div{font-size:11px;color:#93a3be;background:rgba(255,255,255,.035);
 border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:8px 11px;text-align:left;backdrop-filter:blur(6px)}
 .hero .stat b{display:block;font-size:18px;color:var(--gold2);font-weight:700;letter-spacing:.3px;margin-bottom:1px;white-space:nowrap}
@@ -277,11 +277,13 @@ padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.04);border:1px
   .hero .stat{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hero .stat div{padding:7px 8px}
   .hero .stat b{font-size:15px}
+  #heroStat div:last-child b{font-size:12px}
 }
 @media (max-width:1080px){
   .hero-in{flex-wrap:wrap;gap:16px}
   .hero img{width:120px;height:auto;border-radius:12px}
   .hero .stat{margin-left:0;width:100%}
+  .hero-txt{flex:1 1 auto}
 }
 @media (max-width:820px){
   .hero .stat{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -304,8 +306,8 @@ HTML = r"""<!DOCTYPE html>
   <div class="hero-txt">
     <h1>部落冲突 <b>TH8 → TH19</b> 全量升级数据</h1>
     <p>国际服 · 主世界 TH8–TH19 + 夜世界 BH1–BH10 · 逐级费用用时与属性 · 资源与工期计算器</p>
-    <div class="stat" id="heroStat"></div>
   </div>
+  <div class="stat" id="heroStat"></div>
 </div></div>
 
 <div class="nav-strip"><div class="wrap">
