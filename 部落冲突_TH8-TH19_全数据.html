@@ -474,8 +474,6 @@ function applyModeUI(){
   document.getElementById('potionRow').classList.toggle('hide', !showQ || NIGHT);
   document.getElementById('progParams').style.marginTop = (showQ && !NIGHT) ? '9px' : '0';
   document.getElementById('resRow').classList.toggle('hide', false);
-  const allBtn = document.querySelector('#modeRow button[data-m="all"]');
-  if (allBtn) allBtn.classList.toggle('hide', CALC_MODE);
   syncStickyOffsets();
 }
 function syncCatOverflow(){
