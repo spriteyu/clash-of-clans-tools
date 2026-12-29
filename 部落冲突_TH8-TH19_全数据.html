@@ -94,7 +94,7 @@ background:linear-gradient(90deg,rgba(246,189,60,.7),rgba(246,189,60,.06))}
 /* ---------- 分区与表格 ---------- */
 .sec{margin-top:26px}
 .sec-h{display:flex;align-items:center;gap:10px;margin-bottom:11px;padding:0 2px}
-.sec-h h2{font-size:15.5px;font-weight:700;color:#f3cf75;display:flex;align-items:center;letter-spacing:.5px}
+.sec-h h2{font-size:15.5px;font-weight:700;color:#f3cf75;display:flex;align-items:center;letter-spacing:.5px;margin:0}
 .sec-h h2::before{content:'';display:inline-block;width:4px;height:16px;border-radius:2px;margin-right:9px;
 background:linear-gradient(180deg,#ffe08a,#e09d1e);box-shadow:0 0 10px rgba(246,189,60,.35)}
 .sec-h span{font-size:11.5px;color:#8ea0bd;background:rgba(255,255,255,.045);border:1px solid rgba(148,170,205,.14);
@@ -102,9 +102,12 @@ border-radius:999px;padding:1px 9px}
 .sec-h::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(148,170,205,.14),transparent);margin-left:6px}
 .tbl-wrap{overflow-x:auto;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.22)}
 table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);
-border:1px solid rgba(148,170,205,.12);border-radius:14px;overflow:hidden}
-thead th{background:linear-gradient(180deg,#1d283b,#192232);color:#96a6c2;font-size:11.5px;font-weight:600;letter-spacing:.6px;
+border:1px solid rgba(148,170,205,.12);border-radius:14px}
+thead th{background:#1b2638;color:#96a6c2;font-size:11.5px;font-weight:600;letter-spacing:.6px;
 text-align:right;padding:11px 12px;border-bottom:1px solid rgba(148,170,205,.16)}
+.float-head{position:fixed;z-index:35;overflow:hidden;pointer-events:none;border-radius:10px 10px 0 0;
+box-shadow:0 2px 0 rgba(148,170,205,.24),0 10px 22px rgba(0,0,0,.38);background:#1b2638}
+.float-head table{margin:0;border-radius:0;border-top:1px solid rgba(148,170,205,.12);border-bottom:none;table-layout:fixed}
 thead th:first-child{text-align:left;padding-left:16px}
 thead th.l{text-align:left}
 tbody td{padding:9px 12px;border-bottom:1px solid rgba(148,170,205,.055);text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:#dde6f5}
@@ -210,6 +213,7 @@ td.th-req.over{color:#ff8f8f}
 .mini-note{font-size:11px;color:#7c8ca6;margin-top:4px}
 
 #calcListWrap .sec-h::after{display:none}
+#calcListWrap .sec-h .chip.sm{flex:none}
 
 /* ---------- 页脚 ---------- */
 .foot-info summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;color:#9fb0cc;font-size:12.5px;font-weight:600;
@@ -420,7 +424,71 @@ function applyModeUI(){
   document.querySelector('#resRow .lab').classList.toggle('hide', PROG_MODE);
   const rs = document.getElementById('btnReset');
   if (rs) rs.classList.toggle('hide', !PROG_MODE);
+  syncStickyOffsets();
 }
+let floatHeadEl = null, floatHeadTblKey = '';
+function syncStickyOffsets(){
+  const c = document.querySelector('.ctrl');
+  if (c) document.documentElement.style.setProperty('--ctrlH', Math.round(c.getBoundingClientRect().height) + 'px');
+  syncFloatHead();
+}
+function syncFloatHead(){
+  const ctrl = document.querySelector('.ctrl');
+  if (!ctrl) return;
+  const limit = ctrl.getBoundingClientRect().bottom;
+  const hh = 40;
+  let best = null;
+  for (const wrap of document.querySelectorAll('.sec .tbl-wrap')){
+    const tbl = wrap.querySelector('table');
+    if (!tbl || !tbl.querySelector('thead th')) continue;
+    const r = tbl.getBoundingClientRect();
+    const wRect = wrap.getBoundingClientRect();
+    if (r.top < limit - 2 && r.bottom > limit + hh + 4){
+      if (!best || r.top > best.r.top) best = { wrap, tbl, r, wRect };
+    }
+  }
+  if (!best){
+    if (floatHeadEl){ floatHeadEl.remove(); floatHeadEl = null; floatHeadTblKey = ''; }
+    return;
+  }
+  const {wrap, tbl, r, wRect} = best;
+  if (!floatHeadEl){
+    floatHeadEl = document.createElement('div');
+    floatHeadEl.className = 'float-head';
+    floatHeadEl.id = 'floatHead';
+    document.body.appendChild(floatHeadEl);
+    floatHeadTblKey = '';
+  }
+  const key = (tbl.querySelector('thead').innerText || '') + '|' + (wrap.className) + '|' + (tbl.getAttribute('style') || '');
+  if (key !== floatHeadTblKey || !floatHeadEl.firstChild || floatHeadEl.dataset.forTbl !== tbl.dataset.fhId){
+    if (!tbl.dataset.fhId) tbl.dataset.fhId = String(Math.random()).slice(2);
+    floatHeadEl.dataset.forTbl = tbl.dataset.fhId;
+    floatHeadTblKey = key;
+    const cg = tbl.querySelector('colgroup');
+    const clon = tbl.cloneNode(false);
+    clon.style.borderRadius = '0';
+    clon.style.margin = '0';
+    clon.innerHTML = (cg ? cg.outerHTML : '') + tbl.querySelector('thead').outerHTML;
+    floatHeadEl.innerHTML = '';
+    floatHeadEl.appendChild(clon);
+  }
+  const cw = floatHeadEl.querySelector('table');
+  cw.style.width = r.width + 'px';
+  // 逐列复制实际像素宽度，保证与下方数据列完全对齐
+  const srcCols = tbl.querySelectorAll('colgroup col');
+  const dstCols = cw.querySelectorAll('colgroup col');
+  srcCols.forEach((c, i)=>{
+    const cs = tbl.querySelector('colgroup') ? c.getBoundingClientRect().width : 0;
+    if (dstCols[i] && cs) dstCols[i].style.width = cs + 'px';
+  });
+  floatHeadEl.style.left = wRect.left + 'px';
+  floatHeadEl.style.top = Math.max(0, limit) + 'px';
+  floatHeadEl.style.width = wRect.width + 'px';
+  floatHeadEl.style.height = (floatHeadEl.querySelector('thead')?.getBoundingClientRect().height || hh) + 'px';
+  cw.style.transform = `translateX(${-wrap.scrollLeft}px)`;
+}
+window.addEventListener('scroll', syncFloatHead, { passive: true });
+document.addEventListener('scroll', e=>{ if (e.target && e.target.classList && e.target.classList.contains('tbl-wrap')) syncFloatHead(); }, true);
 function renderWorld(){
   document.querySelectorAll('#worldRow button[data-w]').forEach(b=>{
     b.classList.toggle('on', (b.dataset.w === 'bb') === NIGHT);
@@ -1243,7 +1311,7 @@ function updateCalcResults(){
       <thead><tr><th>项目</th><th class="c">当前 → 目标</th><th class="c">数量</th><th class="c">升级档数</th><th class="r">金币</th><th class="r">圣水</th><th class="r">${NIGHT?'黑水 / 其他':'暗黑重油'}</th><th class="r">总时间</th><th class="c">所需${UNIT}</th><th class="c">操作</th></tr></thead>
       <tbody>${trs.join('')}</tbody></table></div>`;
   }
-  html += `<div class="prog-tip"><b>口径说明</b>：当前等级 0 表示未建造，会把 Lv1（建造费与建造时间）算到目标等级；当前 ≥1 时只算 <code>当前+1 … 目标</code> 这些级。<b>总时间</b>是未并行的工时总和，「预计完工」才按工人数并行折算（工人线 = 建筑/陷阱/英雄总工时 ÷ 工人数；实验室与宠物小屋各走各的单线程）。「所需${UNIT}」是该等级区间要求的最高${NIGHT ? ' BH' : '大本营'}等级，红色表示超过上方当前选择的 ${UNIT}${CAP}。同种建筑等级不一致时，用上方「按大本营跨度批量生成」或分多行各填当前等级与数量即可，小计自动合并。多行同项目不会自动合并，便于保留「存量 / 新增」来源标签，也可直接改行内「当前 → 目标」与「数量」。<br><b>城墙与跨本口径</b>：城墙 <b>Lv1 新建免费、瞬时</b>（计入 0 费 0 工时），Lv2–4 只能金币，<b>Lv5 起可金币或圣水 1:1 同价</b>（按上方「城墙 Lv5+ 费用」开关分配到对应桶，另在汇总卡标出可调换额度）；城墙升级本身不占升级工时。跨本自动拆行以官方可建数量差额为准；若起始本还有没摆出来的建筑，可直接改生成后的行数量，或填「另有未建数量」。<br><b>黄金令牌规则</b>：本页按上方所选「建筑工人 / 研究加成」档位折算每一级的费用与时间（费用逐级向上取整后乘数量；时间 &lt;30 分精确到秒、30 分–1 天向下取整 10 分钟、&gt;1 天向下取整到小时），实验室再叠加研究药水折算。真实对局里：① 升级<b>开工瞬间锁价格</b>，之后解锁更高档位不退已扣资源；② 解锁更高档位时，只有当「新折扣后的完整时长」短于「当前剩余时长」才会压缩剩余时间（可能看起来像进度条回退），否则不变；③ 月底令牌失效不会拉长已在跑的剩余时间，但失效后新开的升级恢复原价原时，且下月需重新解锁档位。因此跨档排队时，把已解锁的实际档位填进去，结果才是对后续新开工那一批的估算。</div>`;
+  html += `</div><div class="prog-tip"><b>口径说明</b>：当前等级 0 表示未建造，会把 Lv1（建造费与建造时间）算到目标等级；当前 ≥1 时只算 <code>当前+1 … 目标</code> 这些级。<b>总时间</b>是未并行的工时总和，「预计完工」才按工人数并行折算（工人线 = 建筑/陷阱/英雄总工时 ÷ 工人数；实验室与宠物小屋各走各的单线程）。「所需${UNIT}」是该等级区间要求的最高${NIGHT ? ' BH' : '大本营'}等级，红色表示超过上方当前选择的 ${UNIT}${CAP}。同种建筑等级不一致时，用上方「按大本营跨度批量生成」或分多行各填当前等级与数量即可，小计自动合并。多行同项目不会自动合并，便于保留「存量 / 新增」来源标签，也可直接改行内「当前 → 目标」与「数量」。<br><b>城墙与跨本口径</b>：城墙 <b>Lv1 新建免费、瞬时</b>（计入 0 费 0 工时），Lv2–4 只能金币，<b>Lv5 起可金币或圣水 1:1 同价</b>（按上方「城墙 Lv5+ 费用」开关分配到对应桶，另在汇总卡标出可调换额度）；城墙升级本身不占升级工时。跨本自动拆行以官方可建数量差额为准；若起始本还有没摆出来的建筑，可直接改生成后的行数量，或填「另有未建数量」。<br><b>黄金令牌规则</b>：本页按上方所选「建筑工人 / 研究加成」档位折算每一级的费用与时间（费用逐级向上取整后乘数量；时间 &lt;30 分精确到秒、30 分–1 天向下取整 10 分钟、&gt;1 天向下取整到小时），实验室再叠加研究药水折算。真实对局里：① 升级<b>开工瞬间锁价格</b>，之后解锁更高档位不退已扣资源；② 解锁更高档位时，只有当「新折扣后的完整时长」短于「当前剩余时长」才会压缩剩余时间（可能看起来像进度条回退），否则不变；③ 月底令牌失效不会拉长已在跑的剩余时间，但失效后新开的升级恢复原价原时，且下月需重新解锁档位。因此跨档排队时，把已解锁的实际档位填进去，结果才是对后续新开工那一批的估算。</div>`;
   wrap.innerHTML = html;
 
   const maxBtn = document.getElementById('calcSetMaxBtn');
@@ -1415,6 +1483,7 @@ function refreshAll(){
   applyResSet(); renderWorld(); renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderPotions(); renderCat(); renderRes(); render();
 }
 function render(){
+  if (typeof floatHeadEl !== 'undefined' && floatHeadEl){ floatHeadEl.remove(); floatHeadEl = null; floatHeadTblKey = ''; }
   document.getElementById('sum').classList.toggle('calc-sum', CALC_MODE);
   if (CALC_MODE) renderCalc();
   else if (PROG_MODE) renderProg();
@@ -1429,6 +1498,7 @@ function render(){
     if (el){ el.focus(); if (el.setSelectionRange){ try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){} } }
     refocus = null;
   }
+  syncFloatHead();
 }
 
 (function(){
@@ -1462,6 +1532,9 @@ document.addEventListener('click', e=>{
 window.addEventListener('dragover', e=> e.preventDefault());
 window.addEventListener('drop', e=> e.preventDefault());
 applyResSet(); renderWorld(); renderMode(); applyModeUI(); renderTH(); renderBuilders(); renderPotions(); renderCat(); renderRes(); render();
+syncStickyOffsets();
+window.addEventListener('resize', syncStickyOffsets);
+if (window.ResizeObserver){ new ResizeObserver(syncStickyOffsets).observe(document.querySelector('.ctrl')); }
 </script>
 </body>
 </html>
